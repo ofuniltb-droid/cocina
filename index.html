@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>O Funil Cocina</title>
+<meta name="description" content="App interna de cocina de O Funil: stock, notas de voz, avisos y pedidos.">
+<meta name="theme-color" content="#2b2a31">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday kitchen tool, readable at arm's length with wet hands
+   IDEA the whiteboard on the fridge door: black marker names, purple marker counts, hatched dividers, steel door around it
+   PICTURE the stock board itself, full width under a modest title
+   COLOUR whiteboard white, marker black, purple marker, alert red, faint blue rules; steel grey frame; night = dark slate board
+   TYPE Kalam (marker numbers, titles) + Atkinson Hyperlegible (names, text)
+   LAYOUT steel top bar, board, steel tab bar at the bottom; tablet rows name|nevera|congelador, phone name over two counters */
+:root{color-scheme:light;--bg:#fdfdfb;--panel:#fff;--ink:#1d1b22;--soft:#625c6d;--line:#d9d6df;--rule:#cfd8ec;--pur:#8226c2;--pur2:#f3e8fb;--onpur:#fff;--red:#c8202f;--red2:#fde8eb;--blue:#3a6fd8;--ok:#1f7a4d;--ok2:#e3f4ea;--sa:#4b4a52;--sb:#2b2a31;--frame:#e3e2e7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#16131b;--panel:#1f1b26;--ink:#eeeaf3;--soft:#a9a1b5;--line:#3a3443;--rule:#2d3448;--pur:#c48cff;--pur2:#2e2140;--onpur:#1a1020;--red:#ff6b7d;--red2:#3a1c22;--blue:#7ea3f0;--ok:#5fd39a;--ok2:#163024;--sa:#2a2730;--sb:#141217;--frame:#2a2531}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#16131b;--panel:#1f1b26;--ink:#eeeaf3;--soft:#a9a1b5;--line:#3a3443;--rule:#2d3448;--pur:#c48cff;--pur2:#2e2140;--onpur:#1a1020;--red:#ff6b7d;--red2:#3a1c22;--blue:#7ea3f0;--ok:#5fd39a;--ok2:#163024;--sa:#2a2730;--sb:#141217;--frame:#2a2531}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 'Atkinson Hyperlegible',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.soft{color:var(--soft)}.meta{font-size:13px;color:var(--soft)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--sa),var(--sb));color:#f4f2f7;display:flex;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+.brand{font:700 26px/1.05 Kalam,cursive;margin:0;flex:1;letter-spacing:-.01em}
+.brand span{font:400 15px 'Atkinson Hyperlegible',sans-serif;opacity:.75;margin-left:6px}
+.dot{width:10px;height:10px;border-radius:50%;background:#8a8693;flex:none}
+.dot.on{background:#4fd18b}.dot.off{background:#ff6b7d}
+.who{border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:inherit;border-radius:999px;padding:0 16px;min-height:44px;font-weight:700;font-size:15px;white-space:nowrap}
+main{max-width:1100px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.vh{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:4px 0 12px}
+.vt{font:700 clamp(30px,5vw,40px)/1.05 Kalam,cursive;margin:0;letter-spacing:-.02em}
+.note{background:var(--pur2);border-radius:10px;padding:12px 14px;margin:0 0 12px}
+.gear{width:44px;height:44px;flex:none;display:grid;place-items:center;color:#f4f2f7;border:1.5px solid rgba(255,255,255,.4);border-radius:50%}
+.gear svg{width:22px;height:22px}
+.gear.on{border-color:#c48cff;background:rgba(196,140,255,.22)}
+.lock{max-width:440px;margin:8px auto 0;text-align:center}
+.lock .add{justify-content:center}
+.pin{font:700 26px/1 'Atkinson Hyperlegible',sans-serif!important;letter-spacing:.3em;text-align:center}
+@media(max-width:420px){.brand span{display:none}.top{gap:8px}}
+</style>
+<header class="top">
+  <h1 class="brand">O Funil<span>cocina</span></h1>
+  <span class="dot" id="dot" title="Conexión"></span>
+  <button class="who" id="who" type="button">¿Quién eres?</button>
+  <a class="gear" href="#ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></a>
+</header>
+
+<main>
+<style>
+.board{background:var(--panel);border:6px solid var(--frame);border-radius:10px;padding:4px 0 10px}
+.ghead,.row{display:grid;grid-template-columns:minmax(0,1fr) 160px 160px;gap:8px;align-items:center;padding:6px 14px}
+.ghead{align-items:end;padding-top:12px}
+.ghead h2{font:700 24px/1.05 Kalam,cursive;margin:0;color:var(--soft)}
+.ghead span{font-weight:700;font-size:13px;color:var(--soft);text-align:center}
+.row{border-bottom:1.5px solid var(--rule)}
+.nm{font-weight:700;font-size:20px;line-height:1.15}
+.un{font-weight:400;font-size:14px;color:var(--soft)}
+.tag{display:inline-block;font-weight:700;font-size:12px;color:var(--red);background:var(--red2);border-radius:4px;padding:1px 7px;margin-left:8px;vertical-align:3px;white-space:nowrap}
+.low .nm{text-decoration:underline wavy var(--red);text-decoration-thickness:1.5px;text-underline-offset:6px}
+.hatch{height:16px;margin:8px 14px 0;background:repeating-linear-gradient(-55deg,var(--blue) 0 1.5px,transparent 1.5px 9px);opacity:.45}
+.ctr{display:flex;align-items:center;justify-content:center;gap:2px}
+.pm{width:46px;height:46px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:26px;line-height:1;display:grid;place-items:center;padding:0}
+.pm:active{background:var(--pur2);border-color:var(--pur)}
+.pm:disabled{opacity:.28;cursor:default}
+.num{font:700 32px/1 Kalam,cursive;color:var(--pur);min-width:56px;height:46px;background:none;border:0;border-radius:8px;padding:0 2px;white-space:nowrap}
+.num.e{color:var(--soft);font-weight:400}
+.num:hover{background:var(--pur2)}
+.cnt{width:66px;height:46px;font:700 26px Kalam,cursive;text-align:center;border:2px solid var(--pur);border-radius:8px;background:var(--bg);color:var(--pur);padding:0}
+@media(max-width:620px){.board{border-width:4px}.ghead,.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:6px 10px;row-gap:4px}.ghead h2,.nmw{grid-column:1/-1}.pm{width:44px;height:44px}.num{min-width:44px;font-size:28px}.hatch{margin-inline:10px}}
+</style>
+<section id="v-stock">
+  <div class="vh"><h2 class="vt">Stock de cocina</h2><span class="meta" id="stockSum"></span></div>
+  <div id="stockBody"><p class="soft">Cargando la pizarra…</p></div>
+</section>
+
+<style>
+.vz{display:grid;gap:20px}
+@media(min-width:900px){.vz{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.rec{display:grid;justify-items:center;gap:12px;text-align:center;padding:18px 8px 20px}
+.big{width:132px;height:132px;border-radius:50%;border:0;background:var(--pur);color:var(--onpur);display:grid;place-items:center;box-shadow:0 0 0 10px var(--pur2)}
+.big svg{width:56px;height:56px}
+.big.on{background:var(--red);color:#fff;box-shadow:0 0 0 10px var(--red2);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 20px var(--red2)}}
+.big:disabled{opacity:.4;cursor:default}
+.bigl{font:700 24px/1.2 Kalam,cursive;margin:4px 0 0}
+.lang{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.vtxt{min-height:120px;font-size:18px}
+.prop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1.5px solid var(--rule)}
+.prop input[type=checkbox]{width:24px;height:24px;margin-top:2px;accent-color:var(--pur)}
+.prop .tx{margin:6px 0 0;font-size:17px}
+.prop input[type=text]{margin-top:6px}
+.think{display:flex;align-items:center;gap:12px;color:var(--soft);margin:0}
+.spin{width:22px;height:22px;flex:none;border-radius:50%;border:3px solid var(--line);border-top-color:var(--pur);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.nota{padding:12px 0;border-bottom:1.5px solid var(--rule)}
+.nota p{margin:4px 0 0;overflow-wrap:anywhere}
+#vzRes{margin-bottom:20px}
+</style>
+<section id="v-voz" hidden>
+  <div class="vh"><h2 class="vt">Notas de voz</h2><span class="meta">Habla, se escribe solo y la app lo ordena</span></div>
+  <div class="vz">
+    <div class="card">
+      <div class="rec">
+        <button class="big" id="vzMic" type="button" disabled aria-label="Empezar a hablar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <p class="bigl" id="vzLbl">Preparando el micro…</p>
+        <div class="lang" id="vzLang" role="group" aria-label="Idioma del dictado">
+          <button class="chip" type="button" data-lg="es" aria-pressed="true">Castellano</button>
+          <button class="chip" type="button" data-lg="gl" aria-pressed="false">Galego</button>
+        </div>
+        <p class="note" id="vzNo" hidden>El micro de la app necesita Chrome. Aquí puedes tocar el recuadro de abajo y usar el micrófono del teclado: funciona igual.</p>
+      </div>
+      <label class="lbl" for="vzTxt">Lo que has dicho (se puede corregir)</label>
+      <textarea class="vtxt" id="vzTxt" placeholder="Por ejemplo: he sacado seis de cerdo del congelador, se acabó la cinta de carrocero y la plancha no calienta bien"></textarea>
+      <p class="live" id="vzLive" hidden></p>
+      <div class="crow">
+        <button class="btn ghost" id="vzClr" type="button">Borrar</button>
+        <button class="btn p" id="vzGo" type="button" style="margin-left:auto">Revisar y guardar</button>
+      </div>
+    </div>
+    <div>
+      <div class="card" id="vzRes" hidden></div>
+      <h3 class="ct">Últimas notas</h3>
+      <div id="vzList"><p class="soft">Cargando…</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;gap:20px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}.two>.card{position:sticky;top:84px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.ct{font:700 24px/1.1 Kalam,cursive;margin:0 0 10px}
+.cnt2{font:700 16px 'Atkinson Hyperlegible',sans-serif;color:var(--soft);margin-left:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:15px}
+.chip[aria-pressed=true]{border-color:var(--pur);background:var(--pur2);color:var(--pur)}
+.lbl{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+textarea,input[type=text],input[type=number]{font:16px/1.4 'Atkinson Hyperlegible',sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{resize:vertical;min-height:96px}
+.live{font-style:italic;color:var(--soft);margin:6px 0 0}
+.crow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;margin-right:auto}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.btn{min-height:46px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font-weight:700;font-size:16px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;justify-content:center;white-space:nowrap}
+.btn.p{background:var(--pur);border-color:var(--pur);color:var(--onpur)}
+.btn.wide{width:100%;margin-top:12px;min-height:52px;font-size:18px}
+.btn.sm{min-height:44px;font-size:15px;padding:0 12px}
+.btn.ok{border-color:var(--ok);color:var(--ok);background:var(--ok2)}
+.btn.ghost{border-color:var(--line);color:var(--soft)}
+.btn.warn{border-color:var(--red);color:var(--red);background:var(--red2)}
+.mic.on{border-color:var(--red);color:var(--red);background:var(--red2)}
+.mic svg,.btn svg{width:20px;height:20px}
+.av{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:14px 0;border-bottom:1.5px solid var(--rule);align-items:start}
+.tgs{display:flex;gap:6px;flex-wrap:wrap}
+.tg{font-weight:700;font-size:12px;border-radius:4px;padding:2px 8px;background:var(--pur2);color:var(--pur)}
+.tg.t-averia,.tg.t-incidencia{background:var(--frame);color:var(--ink)}
+.tg.u{background:var(--red2);color:var(--red)}
+.tx{font-size:18px;margin:6px 0 2px;overflow-wrap:anywhere}
+.av.done .tx{text-decoration:line-through;color:var(--soft)}
+.acts{display:flex;flex-direction:column;gap:6px}
+details.done{margin-top:16px}
+details.done summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+@media(max-width:520px){.av{grid-template-columns:minmax(0,1fr)}.acts{flex-direction:row}}
+</style>
+<section id="v-avisos" hidden>
+  <div class="vh"><h2 class="vt">Avisos</h2><span class="meta">Compras, tareas, averías e incidencias</span></div>
+  <div class="two">
+    <div class="card">
+      <h3 class="ct">Apuntar aviso</h3>
+      <div class="chips" id="tipos" role="group" aria-label="Tipo de aviso">
+        <button class="chip" type="button" data-t="compra" aria-pressed="true">Compra</button>
+        <button class="chip" type="button" data-t="tarea" aria-pressed="false">Tarea</button>
+        <button class="chip" type="button" data-t="averia" aria-pressed="false">Avería</button>
+        <button class="chip" type="button" data-t="incidencia" aria-pressed="false">Incidencia</button>
+      </div>
+      <label class="lbl" for="avTxt">Qué pasa o qué hace falta</label>
+      <textarea id="avTxt" rows="3" placeholder="Por ejemplo: queda poco aceite de freidora"></textarea>
+      <p class="live" id="live" hidden></p>
+      <div class="crow">
+        <label class="chk"><input type="checkbox" id="avUrg"> Urgente</label>
+        <button class="btn mic" id="mic" type="button" hidden aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micT">Dictar</span></button>
+      </div>
+      <button class="btn p wide" id="avAdd" type="button">Apuntar</button>
+    </div>
+    <div id="avisosBody"><p class="soft">Cargando…</p></div>
+  </div>
+</section>
+
+<style>
+.pg{display:grid;gap:20px}
+@media(min-width:820px){.pg{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1.5px solid var(--rule)}
+.pn{font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.pv{font-size:15px;color:var(--soft);white-space:nowrap}
+.pv b{font:700 22px Kalam,cursive;color:var(--red)}
+.cp{width:100%;min-height:160px;margin:0 0 12px}
+.pg2{display:grid;gap:20px}
+@media(min-width:960px){.pg2{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start}#paraPedir{position:sticky;top:84px}}
+.sup{padding:12px 0;border-bottom:1.5px solid var(--rule)}
+.suph{display:flex;align-items:baseline;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.suph b{font:700 22px/1.1 Kalam,cursive}
+.sul{list-style:none;margin:6px 0 10px;padding:0}
+.sul li{display:flex;gap:10px;justify-content:space-between;padding:3px 0}
+.sul li span{color:var(--pur);font-weight:700;text-align:right}
+.supa{display:flex;gap:8px;flex-wrap:wrap}
+.cath{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cath .ct,.cath .chips{margin:0}
+.cg{font:700 21px/1.2 Kalam,cursive;color:var(--soft);margin:20px 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1.5px solid var(--rule)}
+.cib{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;align-items:center;text-align:left;background:none;border:0;color:var(--ink);padding:9px 0;min-height:54px;width:100%}
+.box{width:26px;height:26px;border:2px solid var(--line);border-radius:6px;grid-row:span 2;display:grid;place-items:center;background:var(--bg)}
+.ci.on .box{background:var(--pur);border-color:var(--pur)}
+.ci.on .box::after{content:"";width:12px;height:7px;border:3px solid var(--onpur);border-top:0;border-right:0;transform:translateY(-2px) rotate(-45deg)}
+.cin{font-weight:700;font-size:17px;line-height:1.25}
+.cis{font-size:13px;color:var(--soft)}
+.ci.on .cin{color:var(--pur)}
+.ciq{width:min(130px,32vw)!important}
+#catQ{margin-bottom:4px}
+</style>
+<section id="v-pedido" hidden>
+  <div class="vh"><h2 class="vt">Pedidos</h2><div class="supa"><button class="btn" id="copy" type="button">Copiar todo</button><a class="btn p" id="waAll" href="https://wa.me/" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp todo</a></div></div>
+  <textarea class="cp" id="cpTxt" readonly hidden aria-label="Lista para copiar"></textarea>
+  <div class="pg2">
+    <div id="paraPedir"><div class="card"><p class="soft">Cargando…</p></div></div>
+    <div class="card">
+      <div class="cath"><h3 class="ct">Lista de pedidos</h3>
+        <div class="chips" role="group" aria-label="Ordenar la lista">
+          <button class="chip" type="button" data-pv="genero" aria-pressed="true">Por género</button>
+          <button class="chip" type="button" data-pv="proveedor" aria-pressed="false">Por proveedor</button>
+        </div>
+      </div>
+      <input type="text" id="catQ" placeholder="Buscar producto" aria-label="Buscar producto">
+      <p class="meta">Toca lo que falte. Sale en Para pedir y a los jefes en Novedades.</p>
+      <div id="catBody"><p class="soft">Cargando…</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.fl .btn{margin-left:auto}
+.day{font:700 20px/1.2 Kalam,cursive;color:var(--soft);margin:18px 0 4px}
+.day::first-letter{text-transform:uppercase}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:62px minmax(0,1fr) 14px;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1.5px solid var(--rule)}
+.feed time{font:700 19px Kalam,cursive;color:var(--pur);white-space:nowrap}
+.feed p{margin:0;overflow-wrap:anywhere}
+.feed li::after{content:"";width:10px;height:10px;border-radius:50%;align-self:center}
+.feed li.new::after{background:var(--pur)}
+.feed li.new{background:linear-gradient(90deg,var(--pur2),transparent 70%)}
+.feed li.urg p b::after{content:" · urgente";color:var(--red)}
+</style>
+<section id="v-novedades" hidden>
+  <div class="vh"><h2 class="vt">Novedades</h2><span class="meta" id="novSum"></span></div>
+  <div class="fl" role="group" aria-label="Filtrar">
+    <button class="chip" type="button" data-fl="todo" aria-pressed="true">Todo</button>
+    <button class="chip" type="button" data-fl="stock" aria-pressed="false">Stock</button>
+    <button class="chip" type="button" data-fl="aviso" aria-pressed="false">Avisos</button>
+    <button class="chip" type="button" data-fl="voz" aria-pressed="false">Voz</button>
+    <button class="chip" type="button" data-fl="pedido" aria-pressed="false">Pedidos</button>
+    <button class="btn sm ghost" id="seenBtn" type="button">Marcar como visto</button>
+  </div>
+  <div id="novBody"><p class="soft">Cargando…</p></div>
+</section>
+
+<style>
+.aj{display:grid;gap:20px}
+@media(min-width:900px){.aj{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}}
+.pchip{display:inline-flex;align-items:center;gap:2px;border:2px solid var(--line);border-radius:999px;padding-left:14px;font-weight:700;margin:0 8px 8px 0}
+.pchip button{width:40px;height:40px;border:0;background:none;color:var(--soft);font-size:22px}
+.add{display:flex;gap:8px;margin-top:6px}
+.pe{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) minmax(0,1fr) 80px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1.5px solid var(--rule)}
+.pa{display:flex;gap:4px}
+.pm.sm{width:44px;height:44px;font-size:20px}
+.np{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px;margin-top:8px}
+.how{margin:0;padding-left:20px}.how li{margin-bottom:6px}
+@media(max-width:700px){.pe{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pe .pa{grid-column:1/-1}}
+.col{display:grid;gap:20px;align-content:start}
+select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible',sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+.pvr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1.5px solid var(--rule)}
+.ced{border-bottom:1.5px solid var(--rule)}
+.ced summary{font:700 21px/1.2 Kalam,cursive;min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.ce{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--rule)}
+.ce input,.ce select{font-size:15px;padding:8px}
+@media(max-width:760px){.ce{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ce>:first-child{grid-column:1/-1}}
+</style>
+<section id="v-ajustes" hidden>
+  <div class="vh"><h2 class="vt">Ajustes</h2><button class="btn sm ghost" id="lockNow" type="button" hidden>Cerrar modo jefes</button></div>
+  <div class="card lock" id="ajLock" hidden>
+    <h3 class="ct">Modo jefes</h3>
+    <p class="soft">Ajustes y el envío de pedidos son solo para Chopy y Marta.</p>
+    <label class="lbl" for="pinIn">Clave</label>
+    <input type="password" class="pin" id="pinIn" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Clave de jefes">
+    <label class="chk" style="justify-content:center;margin:8px 0 0"><input type="checkbox" id="pinKeep"> Dejar abierto en este móvil</label>
+    <p class="meta">Márcalo solo en vuestros móviles, nunca en la tablet de cocina. Si no lo marcas, se cierra solo a los 15 minutos.</p>
+    <button class="btn p wide" id="pinGo" type="button">Entrar</button>
+  </div>
+  <div class="aj" id="ajBody">
+    <div class="col">
+      <div class="card">
+        <h3 class="ct">Clave de jefes</h3>
+        <p class="meta" id="pinState"></p>
+        <div class="add"><input type="password" class="pin" id="pinNew" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="4 a 8 números" aria-label="Nueva clave"><button class="btn" id="pinSave" type="button">Guardar</button></div>
+      </div>
+      <div class="card">
+        <h3 class="ct">Quién apunta</h3>
+        <div id="persList"></div>
+        <div class="add"><input type="text" id="persIn" placeholder="Nombre" aria-label="Nuevo nombre"><button class="btn" id="persAdd" type="button">Añadir</button></div>
+      </div>
+      <div class="card">
+        <h3 class="ct">Proveedores</h3>
+        <p class="meta">Pon el WhatsApp de cada uno y el botón de enviar irá directo a su chat.</p>
+        <div id="provEd"></div>
+        <div class="add"><input type="text" id="nvNom" placeholder="Nuevo proveedor" aria-label="Nombre del nuevo proveedor"><input type="tel" id="nvTel" placeholder="WhatsApp" aria-label="Teléfono del nuevo proveedor"><button class="btn" id="nvAdd" type="button">Añadir</button></div>
+      </div>
+      <div class="card">
+        <h3 class="ct">Cómo funciona</h3>
+        <ol class="how">
+          <li>Cocina toca <b>−</b> al sacar algo y <b>+</b> cuando entra. Tocando el número se escribe el conteo exacto.</li>
+          <li>En Voz se habla, se escribe solo, y la app detecta lo que falta, las averías y los cambios de stock. Antes de guardar se puede quitar o corregir lo que haga falta.</li>
+          <li>Los avisos también se pueden escribir o dictar a mano.</li>
+          <li>En Pedido, cocina marca lo que falta de la lista de pedidos. Vosotros lo veis agrupado por proveedor, con un botón que abre WhatsApp con el mensaje escrito. Lo enviáis vosotros y después tocáis "Ya pedido".</li>
+          <li>También entra en el pedido lo que esté en su mínimo o por debajo, y las compras apuntadas aparte.</li>
+          <li>Novedades marca lo que ha pasado desde la última vez que mirasteis en ese móvil.</li>
+          <li>Ajustes, copiar y enviar pedidos, y borrar avisos van con la clave de jefes. En la tablet de cocina, cerrad siempre el modo jefes al terminar.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="col">
+    <div class="card">
+      <h3 class="ct">Productos y mínimos</h3>
+      <p class="meta">Nombre · grupo · unidad · mínimo (total entre fresco y congelador). Se guarda al salir de cada casilla.</p>
+      <datalist id="grps"></datalist>
+      <div id="prodList"></div>
+      <h3 class="day">Añadir producto</h3>
+      <div class="np">
+        <input type="text" id="npNom" placeholder="Nombre" aria-label="Nombre del producto">
+        <input type="text" id="npGrp" list="grps" placeholder="Grupo" aria-label="Grupo">
+        <input type="text" id="npUn" placeholder="Unidad" aria-label="Unidad">
+        <input type="number" id="npMin" inputmode="decimal" step="any" min="0" placeholder="Mínimo" aria-label="Mínimo">
+        <button class="btn p" id="npAdd" type="button">Añadir</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="ct">Lista de pedidos</h3>
+      <p class="meta">Producto · proveedor · género · cantidad normal · nota. Se guarda al salir de cada casilla.</p>
+      <datalist id="gens"></datalist>
+      <div id="catEd"></div>
+      <h3 class="day">Añadir a la lista</h3>
+      <div class="np">
+        <input type="text" id="ncNom" placeholder="Producto" aria-label="Producto">
+        <select id="ncProv" aria-label="Proveedor"></select>
+        <input type="text" id="ncGen" list="gens" placeholder="Género" aria-label="Género">
+        <input type="text" id="ncCant" placeholder="Cantidad normal" aria-label="Cantidad normal">
+        <input type="text" id="ncNota" placeholder="Nota" aria-label="Nota">
+        <button class="btn p" id="ncAdd" type="button">Añadir</button>
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(0deg,var(--sb),var(--sa));padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
+nav.tabs button{position:relative;background:none;border:0;color:#cfcbd8;font-weight:700;font-size:13px;min-height:60px;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs button[aria-current=page]{color:#fff}
+nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:#c48cff}
+.bd{position:absolute;top:5px;left:calc(50% + 8px);min-width:20px;height:20px;border-radius:10px;padding:0 6px;background:#e5384a;color:#fff;font-size:12px;line-height:20px;text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;background:var(--ink);color:var(--bg);font-weight:700;padding:12px 18px;border-radius:10px;max-width:calc(100% - 32px)}
+.ov{position:fixed;inset:0;z-index:10;background:rgba(10,8,14,.55);display:grid;place-items:center;padding:16px}
+.sheet{background:var(--panel);border-radius:14px;padding:20px;width:min(480px,100%);max-height:90vh;overflow:auto}
+.whol{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:14px 0}
+.whol button{min-height:60px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:700 24px Kalam,cursive}
+.whol button[aria-pressed=true]{border-color:var(--pur);color:var(--pur);background:var(--pur2)}
+</style>
+<nav class="tabs" aria-label="Secciones">
+  <button type="button" data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Stock</button>
+  <button type="button" data-v="voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voz</button>
+  <button type="button" data-v="avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0"/></svg>Avisos<span class="bd" hidden></span></button>
+  <button type="button" data-v="pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h2l2.5 11h10L20 8H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Pedido<span class="bd" hidden></span></button>
+  <button type="button" data-v="novedades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Novedades<span class="bd" hidden></span></button>
+</nav>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="ov" id="waOv" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="waT">
+    <h2 class="ct" id="waT">Pedido</h2>
+    <label class="lbl" for="waTel">WhatsApp del proveedor</label>
+    <div class="add" style="margin-bottom:12px"><input type="tel" id="waTel" placeholder="Por ejemplo: 600 123 456"><button class="btn" id="waTelSave" type="button">Guardar</button></div>
+    <label class="lbl" for="waTxt">Mensaje (se puede cambiar)</label>
+    <textarea id="waTxt" rows="9"></textarea>
+    <div class="crow"><button class="btn" id="waCopy" type="button">Copiar</button><a class="btn p" id="waGo" href="https://wa.me/" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">Abrir WhatsApp</a></div>
+    <p class="meta">Se abre WhatsApp con el mensaje escrito y lo envías tú desde allí. Cuando esté enviado, toca "Ya pedido".</p>
+    <div class="crow"><button class="btn ghost" id="waX" type="button">Cerrar</button><button class="btn ok" id="waDone" type="button" style="margin-left:auto">Ya pedido</button></div>
+  </div>
+</div>
+<div class="ov" id="whoOv" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="whoT">
+    <h2 class="ct" id="whoT">¿Quién apunta?</h2>
+    <p class="soft" style="margin:0">Tu nombre queda guardado con cada cambio. En este dispositivo se queda elegido hasta que lo cambies.</p>
+    <div class="whol" id="whoList"></div>
+    <div class="add"><input type="text" id="whoIn" placeholder="Otro nombre" aria-label="Otro nombre"><button class="btn" id="whoOk" type="button">Usar</button></div>
+    <button class="btn ghost wide" id="whoX" type="button">Cerrar</button>
+  </div>
+</div>
+
+<script>
+/* Configuración de Firebase: se pega aquí el bloque que da la consola de Firebase */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBmmAxQIk2oYLu5B_WzKdl5Cg6USKybbfo",
+  authDomain: "ofunil-cocina.firebaseapp.com",
+  projectId: "ofunil-cocina",
+  storageBucket: "ofunil-cocina.firebasestorage.app",
+  messagingSenderId: "546579956158",
+  appId: "1:546579956158:web:02cbc37ced8560f45139ef"
+};
+</script>
+<script type="application/json" id="seedData">{"productos":[{"id":"cerdo","nombre":"Cerdo","grupo":"Carnes","orden":10,"unidad":"","nevera":24,"congelador":60,"minimo":null,"ts":1796739106125,"por":"Silvi"},{"id":"vaca","nombre":"Vaca","grupo":"Carnes","orden":20,"unidad":"","nevera":10,"congelador":50,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"sarmento","nombre":"Escarmento","grupo":"Carnes","orden":30,"unidad":"","nevera":2,"congelador":6,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"drano","nombre":"Draco","grupo":"Carnes","orden":40,"unidad":"","nevera":43,"congelador":15,"minimo":null,"ts":1796738110460,"por":"Silvi"},{"id":"barra","nombre":"Barra","grupo":"Panes","orden":110,"unidad":"","nevera":null,"congelador":11,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"burguer","nombre":"Burguer","grupo":"Panes","orden":120,"unidad":"","nevera":14,"congelador":27,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"brioche","nombre":"Brioche","grupo":"Panes","orden":130,"unidad":"cajas","nevera":1,"congelador":2,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"sg-barra","nombre":"S/G Barra","grupo":"Panes","orden":140,"unidad":"","nevera":null,"congelador":4,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"sg-burg","nombre":"S/G Burguer","grupo":"Panes","orden":150,"unidad":"","nevera":14,"congelador":20,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"pulgas","nombre":"Pulgas","grupo":"Panes","orden":160,"unidad":"","nevera":null,"congelador":31,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"semillas","nombre":"Semillas","grupo":"Panes","orden":170,"unidad":"","nevera":19,"congelador":null,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"pollo","nombre":"Pollo","grupo":"Otros","orden":210,"unidad":"","nevera":null,"congelador":24,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"rako","nombre":"Rako","grupo":"Otros","orden":220,"unidad":"","nevera":48,"congelador":null,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"jamon","nombre":"Jamón","grupo":"Otros","orden":230,"unidad":"","nevera":0.25,"congelador":1,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"falafel","nombre":"Falafel","grupo":"Otros","orden":240,"unidad":"","nevera":null,"congelador":46,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"mezclum","nombre":"Mezclum","grupo":"Verdura, huevos y perritos","orden":310,"unidad":"","nevera":3,"congelador":null,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"rucula","nombre":"Rúcula","grupo":"Verdura, huevos y perritos","orden":320,"unidad":"","nevera":4,"congelador":null,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"lechuga","nombre":"Lechuga","grupo":"Verdura, huevos y perritos","orden":330,"unidad":"","nevera":7,"congelador":null,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"salchicha","nombre":"Salchicha","grupo":"Verdura, huevos y perritos","orden":340,"unidad":"packs","nevera":9,"congelador":null,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"pan-perrito","nombre":"Pan perrito","grupo":"Verdura, huevos y perritos","orden":350,"unidad":"panes","nevera":23,"congelador":null,"minimo":null,"ts":1796725400000,"por":"Pizarra"},{"id":"huevos","nombre":"Huevos","grupo":"Verdura, huevos y perritos","orden":360,"unidad":"","nevera":52,"congelador":null,"minimo":null,"ts":1796725400000,"por":"Pizarra"}],"avisos":[{"id":"mxerir4679m8l","tipo":"compra","texto":"Hacer cherry asado","urgente":false,"por":"Silvi","ts":1796738178247,"estado":"abierto"},{"id":"pizarra-cinta","tipo":"compra","texto":"Cinta de carrocero","urgente":false,"por":"Pizarra","ts":1796725400000,"estado":"abierto"},{"id":"pizarra-inox","tipo":"compra","texto":"Limpia inox","urgente":false,"por":"Pizarra","ts":1796725400000,"estado":"abierto"}],"proveedores":[{"id":"ibergal","nombre":"Ibergal","telefono":"672020283","orden":10},{"id":"dia","nombre":"Día / compra varia","telefono":"","orden":20},{"id":"mercadona","nombre":"Mercadona","telefono":"","orden":30},{"id":"makro","nombre":"Makro","telefono":"","orden":40},{"id":"cash","nombre":"Cash Vigo / Cash Record / Transgourmet","telefono":"","orden":50},{"id":"verduras","nombre":"Verduras","telefono":"","orden":60},{"id":"freixo","nombre":"Freixo","telefono":"","orden":70},{"id":"oceano-norte","nombre":"Océano Norte","telefono":"","orden":80},{"id":"eroski","nombre":"Eroski","telefono":"","orden":90},{"id":"voll-damm","nombre":"Voll-Damm","telefono":"","orden":100},{"id":"pichel","nombre":"Pichel","telefono":"","orden":110},{"id":"limpieza","nombre":"Químicos, limpieza y consumibles","telefono":"","orden":120},{"id":"packaging","nombre":"Packaging","telefono":"","orden":130},{"id":"garcia-de-pou","nombre":"García de Pou","telefono":"","orden":140},{"id":"sal-y-pimienta","nombre":"Sal y Pimienta","telefono":"","orden":150}],"catalogo":[{"id":"ibergal-queso-cheddar","nombre":"Queso Cheddar","prov":"ibergal","genero":"Quesos","cant":"2","orden":1,"pedir":true,"cantP":"2","porP":"Chopy","tsP":1796742783426},{"id":"ibergal-queso-manchego","nombre":"Queso Manchego","prov":"ibergal","genero":"Quesos","cant":"1 en 4","orden":2,"pedir":true,"cantP":"1 en 4","porP":"Chopy","tsP":1796742784716},{"id":"ibergal-queso-edam","nombre":"Queso Edam","prov":"ibergal","genero":"Quesos","cant":"2","orden":3,"pedir":true,"cantP":"2","porP":"Chopy","tsP":1796742783748},{"id":"ibergal-queso-parmesano","nombre":"Queso Parmesano","prov":"ibergal","genero":"Quesos","cant":"1","orden":4,"pedir":true,"cantP":"1","porP":"Chopy","tsP":1796742784928},{"id":"ibergal-queso-ahumado","nombre":"Queso Ahumado","prov":"ibergal","genero":"Quesos","cant":"2","orden":5,"pedir":true,"cantP":"2","porP":"Chopy","tsP":1796742781507},{"id":"ibergal-salsa-cheddar","nombre":"Salsa Cheddar","prov":"ibergal","genero":"Salsas","cant":"4","orden":6},{"id":"ibergal-panceta","nombre":"Panceta","prov":"ibergal","genero":"Carnes y embutidos","cant":"2 en 3","orden":7},{"id":"ibergal-pulled-pork","nombre":"Pulled Pork","prov":"ibergal","genero":"Carnes y embutidos","cant":"1 caja","orden":8},{"id":"ibergal-mortadela","nombre":"Mortadela","prov":"ibergal","genero":"Carnes y embutidos","cant":"1 en 4","orden":9},{"id":"ibergal-chorizo-gallego","nombre":"Chorizo Gallego","prov":"ibergal","genero":"Carnes y embutidos","cant":"Paq. 30","orden":10},{"id":"ibergal-grelos","nombre":"Grelos","prov":"ibergal","genero":"Conservas y snacks","cant":"5 botes","orden":11},{"id":"ibergal-paleta","nombre":"Paleta","prov":"ibergal","genero":"Carnes y embutidos","cant":"4","orden":12},{"id":"ibergal-bacon","nombre":"Bacon","prov":"ibergal","genero":"Carnes y embutidos","cant":"1 en 2","orden":13,"pedir":true,"cantP":"1 en 2","porP":"Chopy","tsP":1796742785312},{"id":"ibergal-queso-azul","nombre":"Queso azul","prov":"ibergal","genero":"Quesos","cant":"1 en 4","orden":14,"pedir":true,"cantP":"1 en 4","porP":"Chopy","tsP":1796742782877},{"id":"dia-pimientos-asados","nombre":"Pimientos asados","prov":"dia","genero":"Conservas y snacks","cant":"4","orden":1},{"id":"dia-yogures","nombre":"Yogures","prov":"dia","genero":"Lácteos y huevos","cant":"8","orden":2},{"id":"dia-peras","nombre":"Peras","prov":"dia","genero":"Frutas y verduras","cant":"4","orden":3},{"id":"dia-pan-de-semillas","nombre":"Pan de semillas","prov":"dia","genero":"Panes","cant":"5","orden":4},{"id":"dia-pan-sin-gluten-molde-para-burger","nombre":"Pan sin gluten molde para burger","prov":"dia","genero":"Panes","cant":"3","orden":5},{"id":"dia-huevos","nombre":"Huevos","prov":"dia","genero":"Lácteos y huevos","cant":"4","orden":6},{"id":"dia-mezclum","nombre":"Mezclum","prov":"dia","genero":"Frutas y verduras","cant":"8","orden":7},{"id":"dia-pepino","nombre":"Pepino","prov":"dia","genero":"Frutas y verduras","cant":"1","orden":8},{"id":"dia-eneldo","nombre":"Eneldo","prov":"dia","genero":"Hierbas y especias","cant":"1","orden":9},{"id":"dia-cilantro","nombre":"Cilantro","prov":"dia","genero":"Hierbas y especias","cant":"2","orden":10},{"id":"dia-conac","nombre":"Coñac","prov":"dia","genero":"Bebidas","cant":"2","orden":11},{"id":"dia-garbanzos","nombre":"Garbanzos","prov":"dia","genero":"Conservas y snacks","cant":"1","orden":12},{"id":"dia-albahaca","nombre":"Albahaca","prov":"dia","genero":"Hierbas y especias","cant":"1","orden":13},{"id":"dia-nueces-peladas","nombre":"Nueces peladas","prov":"dia","genero":"Conservas y snacks","cant":"2","orden":14},{"id":"mercadona-lechugas","nombre":"Lechugas","prov":"mercadona","genero":"Frutas y verduras","cant":"4","orden":1},{"id":"mercadona-panecillos","nombre":"Panecillos","prov":"mercadona","genero":"Panes","cant":"2 paquetes","orden":2},{"id":"mercadona-limones","nombre":"Limones","prov":"mercadona","genero":"Frutas y verduras","cant":"10","orden":3},{"id":"mercadona-piripiri","nombre":"Piripiri","prov":"mercadona","genero":"Hierbas y especias","cant":"2","orden":4},{"id":"mercadona-rucula","nombre":"Rúcula","prov":"mercadona","genero":"Frutas y verduras","cant":"3","orden":5},{"id":"mercadona-pastillas-wc","nombre":"Pastillas WC","prov":"mercadona","genero":"Limpieza","cant":"2","orden":6},{"id":"mercadona-cebolla-crujiente","nombre":"Cebolla crujiente","prov":"mercadona","genero":"Conservas y snacks","cant":"4","orden":7},{"id":"makro-brioche","nombre":"Brioche","prov":"makro","genero":"Panes","cant":"Según necesidad","orden":1},{"id":"makro-jalapenos","nombre":"Jalapeños","prov":"makro","genero":"Conservas y snacks","cant":"2","orden":2},{"id":"makro-guacamole","nombre":"Guacamole","prov":"makro","genero":"Salsas","cant":"10","orden":3},{"id":"makro-burger-vegana","nombre":"Burger vegana","prov":"makro","genero":"Congelados y precocinados","cant":"16 cajas","orden":4},{"id":"makro-galletas-de-cafe","nombre":"Galletas de café","prov":"makro","genero":"Conservas y snacks","cant":"1","orden":5},{"id":"makro-mayonesa-trufada","nombre":"Mayonesa trufada","prov":"makro","genero":"Salsas","cant":"4","orden":6},{"id":"makro-pan-sin-gluten","nombre":"Pan sin gluten","prov":"makro","genero":"Panes","cant":"2 cajas","orden":7},{"id":"cash-aceite-de-oliva-5-l","nombre":"Aceite de oliva 5 L","prov":"cash","genero":"Aceites y básicos","cant":"2","orden":1},{"id":"cash-aove-5-l","nombre":"AOVE 5 L","prov":"cash","genero":"Aceites y básicos","cant":"1","orden":2},{"id":"cash-saborfrit","nombre":"Saborfrit","prov":"cash","genero":"Aceites y básicos","cant":"4","orden":3},{"id":"cash-alioli","nombre":"Alioli","prov":"cash","genero":"Salsas","cant":"1 bote","orden":4},{"id":"cash-totopos","nombre":"Totopos","prov":"cash","genero":"Conservas y snacks","cant":"20","orden":5},{"id":"cash-salchichas","nombre":"Salchichas","prov":"cash","genero":"Carnes y embutidos","cant":"6 paquetes","orden":6},{"id":"cash-patatas-paja","nombre":"Patatas paja","prov":"cash","genero":"Conservas y snacks","cant":"1","orden":7},{"id":"cash-azucarillos","nombre":"Azucarillos","prov":"cash","genero":"Aceites y básicos","cant":"1 caja","orden":8,"nota":"avisar casi al final"},{"id":"cash-aceitunas","nombre":"Aceitunas","prov":"cash","genero":"Conservas y snacks","cant":"3 botes","orden":9},{"id":"cash-ajo-pelado","nombre":"Ajo pelado","prov":"cash","genero":"Frutas y verduras","cant":"2","orden":10},{"id":"cash-harina-de-trigo","nombre":"Harina de trigo","prov":"cash","genero":"Aceites y básicos","cant":"1","orden":11},{"id":"cash-queso-vegano","nombre":"Queso vegano","prov":"cash","genero":"Quesos","cant":"4","orden":12},{"id":"cash-vinagre-5-l","nombre":"Vinagre 5 L","prov":"cash","genero":"Aceites y básicos","cant":"1","orden":13},{"id":"cash-queso-pinbo","nombre":"Queso pinbo","prov":"cash","genero":"Quesos","cant":"1","orden":14},{"id":"cash-pina-rodaja","nombre":"Piña rodaja","prov":"cash","genero":"Conservas y snacks","cant":"2","orden":15},{"id":"verduras-tomate-cherry","nombre":"Tomate cherry","prov":"verduras","genero":"Frutas y verduras","cant":"1 kg","orden":1},{"id":"verduras-tomates","nombre":"Tomates","prov":"verduras","genero":"Frutas y verduras","cant":"3 kg","orden":2},{"id":"verduras-cebolla-blanca","nombre":"Cebolla blanca","prov":"verduras","genero":"Frutas y verduras","cant":"1 saco","orden":3},{"id":"verduras-cebolla-morada","nombre":"Cebolla morada","prov":"verduras","genero":"Frutas y verduras","cant":"3 kg","orden":4},{"id":"verduras-patacas","nombre":"Patacas","prov":"verduras","genero":"Frutas y verduras","cant":"1 saco","orden":5},{"id":"verduras-col","nombre":"Col","prov":"verduras","genero":"Frutas y verduras","cant":"1 kg","orden":6},{"id":"verduras-pimientos-de-padron","nombre":"Pimientos de Padrón","prov":"verduras","genero":"Frutas y verduras","cant":"1 caja","orden":7,"nota":"temporada"},{"id":"verduras-pimiento-rojo","nombre":"Pimiento rojo","prov":"verduras","genero":"Frutas y verduras","cant":"2 kg","orden":8,"nota":"5 kg si se mete en tarteiradas"},{"id":"verduras-pimiento-verde","nombre":"Pimiento verde","prov":"verduras","genero":"Frutas y verduras","cant":"2 kg","orden":9,"nota":"5 kg si se mete en tarteiradas"},{"id":"freixo-sriracha","nombre":"Sriracha","prov":"freixo","genero":"Salsas","cant":"2 botes","orden":1},{"id":"freixo-ketchup","nombre":"Ketchup","prov":"freixo","genero":"Salsas","cant":"2 botes","orden":2},{"id":"freixo-mostaza","nombre":"Mostaza","prov":"freixo","genero":"Salsas","cant":"1 bote","orden":3},{"id":"freixo-sobres-de-mayonesa","nombre":"Sobres de mayonesa","prov":"freixo","genero":"Salsas","cant":"2","orden":4},{"id":"freixo-sobres-de-ketchup","nombre":"Sobres de ketchup","prov":"freixo","genero":"Salsas","cant":"2","orden":5},{"id":"freixo-sobres-de-mostaza","nombre":"Sobres de mostaza","prov":"freixo","genero":"Salsas","cant":"2","orden":6},{"id":"freixo-xl-burger-sauce","nombre":"XL Burger Sauce","prov":"freixo","genero":"Salsas","cant":"4","orden":7},{"id":"freixo-pepinillos-agridulces","nombre":"Pepinillos agridulces","prov":"freixo","genero":"Conservas y snacks","cant":"2","orden":8},{"id":"freixo-brioche-burger","nombre":"Brioche burger","prov":"freixo","genero":"Panes","cant":"8","orden":9},{"id":"oceano-norte-pulpo","nombre":"Pulpo","prov":"oceano-norte","genero":"Congelados y precocinados","cant":"1 caja","orden":1},{"id":"oceano-norte-patatas-tortilla","nombre":"Patatas tortilla","prov":"oceano-norte","genero":"Congelados y precocinados","cant":"1 caja","orden":2},{"id":"oceano-norte-ensaladilla","nombre":"Ensaladilla","prov":"oceano-norte","genero":"Congelados y precocinados","cant":"1 caja","orden":3,"nota":"solo verano"},{"id":"oceano-norte-croquetas-pincho","nombre":"Croquetas pincho","prov":"oceano-norte","genero":"Congelados y precocinados","cant":"1 caja","orden":4},{"id":"eroski-atun-lata-pequena","nombre":"Atún lata pequeña","prov":"eroski","genero":"Conservas y snacks","cant":"2","orden":1,"nota":"solo verano"},{"id":"eroski-crema-de-modena","nombre":"Crema de Módena","prov":"eroski","genero":"Salsas","cant":"1 bote","orden":2},{"id":"eroski-patatas-paja","nombre":"Patatas paja","prov":"eroski","genero":"Conservas y snacks","cant":"1","orden":3},{"id":"eroski-pina","nombre":"Piña","prov":"eroski","genero":"Conservas y snacks","cant":"1 bote","orden":4},{"id":"eroski-sal-gorda","nombre":"Sal gorda","prov":"eroski","genero":"Aceites y básicos","cant":"2","orden":5},{"id":"eroski-sal-fina","nombre":"Sal fina","prov":"eroski","genero":"Aceites y básicos","cant":"2","orden":6},{"id":"eroski-azucar","nombre":"Azúcar","prov":"eroski","genero":"Aceites y básicos","cant":"2 paquetes","orden":7},{"id":"eroski-mayonesa","nombre":"Mayonesa","prov":"eroski","genero":"Salsas","cant":"4","orden":8},{"id":"eroski-tomate-seco","nombre":"Tomate seco","prov":"eroski","genero":"Conservas y snacks","cant":"1 caja","orden":9},{"id":"voll-damm-patatas-baratas","nombre":"Patatas baratas","prov":"voll-damm","genero":"Conservas y snacks","cant":"5","orden":1},{"id":"pichel-croquetas-de-choco","nombre":"Croquetas de choco","prov":"pichel","genero":"Congelados y precocinados","cant":"1","orden":1},{"id":"pichel-croquetas-de-boletus","nombre":"Croquetas de boletus","prov":"pichel","genero":"Congelados y precocinados","cant":"1","orden":2},{"id":"pichel-croquetas-de-jamon","nombre":"Croquetas de jamón","prov":"pichel","genero":"Congelados y precocinados","cant":"1","orden":3},{"id":"pichel-croquetas-de-cabrales","nombre":"Croquetas de Cabrales","prov":"pichel","genero":"Congelados y precocinados","cant":"1","orden":4},{"id":"limpieza-papel-manos-bano","nombre":"Papel manos baño","prov":"limpieza","genero":"Papel y consumibles","cant":"","orden":1},{"id":"limpieza-servilletas","nombre":"Servilletas","prov":"limpieza","genero":"Papel y consumibles","cant":"","orden":2},{"id":"limpieza-papel-cocina","nombre":"Papel cocina","prov":"limpieza","genero":"Papel y consumibles","cant":"","orden":3},{"id":"limpieza-papel-higienico","nombre":"Papel higiénico","prov":"limpieza","genero":"Papel y consumibles","cant":"","orden":4},{"id":"limpieza-lejia","nombre":"Lejía","prov":"limpieza","genero":"Limpieza","cant":"","orden":5},{"id":"limpieza-quitagrasas","nombre":"Quitagrasas","prov":"limpieza","genero":"Limpieza","cant":"","orden":6},{"id":"limpieza-abrillantador","nombre":"Abrillantador","prov":"limpieza","genero":"Limpieza","cant":"","orden":7},{"id":"limpieza-jabon-maquina","nombre":"Jabón máquina","prov":"limpieza","genero":"Limpieza","cant":"","orden":8},{"id":"limpieza-friegasuelos","nombre":"Friegasuelos","prov":"limpieza","genero":"Limpieza","cant":"","orden":9},{"id":"limpieza-limpiacristales","nombre":"Limpiacristales","prov":"limpieza","genero":"Limpieza","cant":"","orden":10},{"id":"limpieza-sanitol","nombre":"Sanitol","prov":"limpieza","genero":"Limpieza","cant":"","orden":11},{"id":"limpieza-bolsas-basura","nombre":"Bolsas basura","prov":"limpieza","genero":"Limpieza","cant":"","orden":12},{"id":"limpieza-servilletas-pequenas","nombre":"Servilletas pequeñas","prov":"limpieza","genero":"Papel y consumibles","cant":"","orden":13},{"id":"limpieza-albal","nombre":"Albal","prov":"limpieza","genero":"Papel y consumibles","cant":"","orden":14},{"id":"limpieza-film","nombre":"Film","prov":"limpieza","genero":"Papel y consumibles","cant":"","orden":15},{"id":"limpieza-papel-de-horno","nombre":"Papel de horno","prov":"limpieza","genero":"Papel y consumibles","cant":"","orden":16},{"id":"limpieza-estropajo","nombre":"Estropajo","prov":"limpieza","genero":"Limpieza","cant":"","orden":17},{"id":"limpieza-servilletas-cubiertos","nombre":"Servilletas cubiertos","prov":"limpieza","genero":"Papel y consumibles","cant":"","orden":18},{"id":"limpieza-guantes-latex-s","nombre":"Guantes látex S","prov":"limpieza","genero":"Limpieza","cant":"","orden":19},{"id":"limpieza-limpia-inox","nombre":"Limpia inox","prov":"limpieza","genero":"Limpieza","cant":"","orden":20},{"id":"packaging-bolsas-grandes","nombre":"Bolsas grandes","prov":"packaging","genero":"Packaging","cant":"","orden":1},{"id":"packaging-bolsas-pequenas","nombre":"Bolsas pequeñas","prov":"packaging","genero":"Packaging","cant":"","orden":2},{"id":"packaging-sobres-de-papel","nombre":"Sobres de papel","prov":"packaging","genero":"Packaging","cant":"1 caja","orden":3},{"id":"packaging-tupper-ensalada","nombre":"Tupper ensalada","prov":"packaging","genero":"Packaging","cant":"","orden":4},{"id":"packaging-cajas-patatas","nombre":"Cajas patatas","prov":"packaging","genero":"Packaging","cant":"","orden":5},{"id":"garcia-de-pou-papeles-cuadros","nombre":"Papeles cuadros","prov":"garcia-de-pou","genero":"Papel y consumibles","cant":"","orden":1},{"id":"garcia-de-pou-tenedores-plasticos","nombre":"Tenedores plásticos","prov":"garcia-de-pou","genero":"Papel y consumibles","cant":"","orden":2},{"id":"sal-y-pimienta-oregano","nombre":"Orégano","prov":"sal-y-pimienta","genero":"Hierbas y especias","cant":"","orden":1},{"id":"sal-y-pimienta-pimienta-blanca","nombre":"Pimienta blanca","prov":"sal-y-pimienta","genero":"Hierbas y especias","cant":"","orden":2},{"id":"sal-y-pimienta-pimenton","nombre":"Pimentón","prov":"sal-y-pimienta","genero":"Hierbas y especias","cant":"","orden":3},{"id":"sal-y-pimienta-hierbas-provenzales","nombre":"Hierbas provenzales","prov":"sal-y-pimienta","genero":"Hierbas y especias","cant":"","orden":4},{"id":"sal-y-pimienta-perejil","nombre":"Perejil","prov":"sal-y-pimienta","genero":"Hierbas y especias","cant":"","orden":5},{"id":"sal-y-pimienta-tomillo","nombre":"Tomillo","prov":"sal-y-pimienta","genero":"Hierbas y especias","cant":"","orden":6},{"id":"sal-y-pimienta-pimienta-negra","nombre":"Pimienta negra","prov":"sal-y-pimienta","genero":"Hierbas y especias","cant":"","orden":7}],"config":{"general":{"personas":["Chopy","Marta","Silvi","Chin","Pelu"]}}}</script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LUG={nevera:'Fresco',congelador:'Congelador'};
+const TIPOS={compra:'Compra',tarea:'Tarea',averia:'Avería',incidencia:'Incidencia'};
+const VIEWS=['stock','voz','avisos','pedido','novedades','ajustes'];
+const S={db:null,prods:[],avisos:[],movs:[],notas:[],pers:[],cfgV:false,got:{},msg:'',quien:LS.get('of_quien',''),seen:LS.get('of_seen',0),tipo:'compra',filtro:'todo',edit:null,confirm:null,doneOpen:false,prev:null,dict:null,noDict:false,listen:false,dstate:'idle',target:'av',lang:LS.get('of_lang','es'),sample:null,vzBusy:false,vzRes:null,cat:[],provs:[],envios:[],pview:LS.get('of_pview','genero'),pq:'',waProv:null,openDet:new Set()};
+const GEN=['Quesos','Carnes y embutidos','Panes','Frutas y verduras','Hierbas y especias','Lácteos y huevos','Salsas','Conservas y snacks','Aceites y básicos','Congelados y precocinados','Bebidas','Limpieza','Papel y consumibles','Packaging'];
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const provOf=id=>S.provs.find(p=>p.id===id);
+const provName=id=>(provOf(id)||{}).nombre||'Sin proveedor';
+const provsSorted=()=>[...S.provs].sort((a,b)=>(a.orden||0)-(b.orden||0));
+const genIdx=g=>{const i=GEN.indexOf(g);return i<0?99:i};
+const byGen=(a,b)=>genIdx(a.genero)-genIdx(b.genero)||norm(a.nombre).localeCompare(norm(b.nombre));
+const marked=pid=>S.cat.filter(c=>c.pedir&&(pid===undefined||c.prov===pid)).sort(byGen);
+if(!S.seen){S.seen=Date.now()-12*3600e3;LS.set('of_seen',S.seen)}
+const over={},q={},mb={};
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const fmt=n=>n==null?'–':Number(n).toLocaleString('es-ES',{maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const val=(p,k)=>{const o=over[p.id+'|'+k];return o&&(o.busy||o.exp>Date.now())?o.v:(p[k]??null)};
+const tot=p=>(+val(p,'nevera')||0)+(+val(p,'congelador')||0);
+const low=p=>num(p.minimo)!=null&&tot(p)<=num(p.minimo);
+const byOrd=(a,b)=>(a.orden||0)-(b.orden||0);
+const hm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+const dayKey=t=>new Date(t).toDateString();
+function dayName(t){const d=new Date(t),n=new Date();const k=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);return k===0?'Hoy':k===1?'Ayer':d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}
+function rel(t){if(!t)return'';const s=(Date.now()-t)/1e3;if(s<60)return'ahora';if(s<3600)return'hace '+Math.floor(s/60)+' min';const dn=dayName(t);return(dn==='Hoy'?'hoy':dn==='Ayer'?'ayer':new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short'}))+' '+hm(t)}
+let tt;function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{e.hidden=true},3400)}
+function fail(err){const m=String(err&&(err.message||err.code)||err||'');toast(/perm|denied|forbid|refus|unauth/i.test(m)?'La base de datos no deja guardar. Revisa las reglas de Firebase.':'No se pudo guardar. Revisa la conexión.')}
+const docs=s=>s.docs.map(d=>{const x=d.data()||{};return{...x,id:d.id||x.id}});
+
+function view(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:'stock'}
+function show(){const v=view();for(const x of VIEWS)$('#v-'+x).hidden=x!==v;document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(S.prev==='novedades'&&v!=='novedades')markSeen();S.prev=v;render();window.scrollTo(0,0)}
+function busy(sel){const c=$(sel),a=document.activeElement;return!!(c&&a&&c.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
+function groups(){const m=new Map();for(const p of [...S.prods].sort(byOrd)){const g=p.grupo||'Otros';if(!m.has(g))m.set(g,[]);m.get(g).push(p)}return m}
+
+function render(){badges();$('#who').textContent=S.quien?'Apunta: '+S.quien:'¿Quién eres?';const g=$('.gear');const on=!!(S.pinH&&isAdmin());g.classList.toggle('on',on);g.setAttribute('aria-label',on?'Ajustes (modo jefes abierto)':'Ajustes');const v=view();if(v==='stock')rStock();else if(v==='voz')rVoz();else if(v==='avisos')rAvisos();else if(v==='pedido')rPedido();else if(v==='novedades')rNov();else rAjustes()}
+const wait=()=>`<p class="${S.msg?'note':'soft'}">${esc(S.msg||'Cargando…')}</p>`;
+
+function ctr(p,k){const v=val(p,k),id=esc(p.id);const mid=S.edit===p.id+'|'+k?`<input class="cnt" id="cnt" type="number" inputmode="decimal" step="any" min="0" value="${v==null?'':esc(v)}" aria-label="Conteo de ${esc(p.nombre)} en ${LUG[k]}">`:`<button type="button" class="num${v==null?' e':''}" data-a="c" data-p="${id}" data-k="${k}" aria-label="${LUG[k]}: ${fmt(v)}. Toca para contar">${fmt(v)}</button>`;
+return`<div class="ctr"><button type="button" class="pm" data-a="d" data-p="${id}" data-k="${k}" aria-label="Quitar uno en ${LUG[k]}" ${+v>0?'':'disabled'}>−</button>${mid}<button type="button" class="pm" data-a="u" data-p="${id}" data-k="${k}" aria-label="Sumar uno en ${LUG[k]}">+</button></div>`}
+function rStock(){if(busy('#stockBody'))return;const b=$('#stockBody');if(!S.got.p){b.innerHTML=wait();$('#stockSum').textContent='';return}
+if(!S.prods.length){b.innerHTML=`<div class="card" style="text-align:center"><h3 class="ct">La app está vacía</h3><p class="soft">Primera vez: carga los datos que teníamos (stock de la pizarra, los 127 productos de las hojas de pedido, proveedores, avisos y nombres).</p><button type="button" class="btn p wide" data-a="seed" ${S.seeding?'disabled':''}>${S.seeding?'Cargando…':'Cargar los datos iniciales'}</button></div>`;return}
+const lows=S.prods.filter(low).length,last=Math.max(0,...S.prods.map(p=>p.ts||0));$('#stockSum').textContent=`${S.prods.length} productos · ${lows} bajo mínimo${last?' · último cambio '+rel(last):''}`;
+let h='<div class="board">',i=0;for(const[g,ps]of groups()){if(i++)h+='<div class="hatch" aria-hidden="true"></div>';h+=`<div class="ghead"><h2>${esc(g)}</h2><span>Fresco</span><span>Congelador</span></div>`;
+for(const p of ps){const l=low(p);h+=`<div class="row${l?' low':''}"><div class="nmw"><div class="nm">${esc(p.nombre)}${p.unidad?` <span class="un">${esc(p.unidad)}</span>`:''}${l?`<span class="tag">Pedir · mín ${fmt(num(p.minimo))}</span>`:''}</div><div class="meta">${p.por?esc(p.por)+' · ':''}${esc(rel(p.ts))}</div></div>${ctr(p,'nevera')}${ctr(p,'congelador')}</div>`}}
+b.innerHTML=h+'</div>';const c=$('#cnt');if(c){c.focus();c.select()}}
+
+function needWho(){if(!S.db){toast('Sin conexión con los datos todavía');return true}if(!S.quien){openWho();return true}return false}
+function setOver(pid,k,v){over[pid+'|'+k]={v,busy:true,exp:0}}
+function writeProd(pid,f){const e=q[pid]||(q[pid]={busy:false,next:null});e.next=Object.assign(e.next||{},f);if(!e.busy)flush(pid)}
+async function flush(pid){const e=q[pid];const f=e.next;e.next=null;if(!f){e.busy=false;return}e.busy=true;let ok=true;try{await S.db.doc('productos/'+pid).update(f)}catch(err){ok=false;fail(err)}
+if(e.next){flush(pid);return}e.busy=false;for(const key of Object.keys(over)){if(key.startsWith(pid+'|')){if(ok){over[key].busy=false;over[key].exp=Date.now()+5000}else delete over[key]}}render()}
+function recon(){for(const key of Object.keys(over)){const[pid,k]=key.split('|');const p=S.prods.find(x=>x.id===pid);const o=over[key];if(!p||(!o.busy&&((p[k]??null)===o.v||o.exp<Date.now())))delete over[key]}}
+function bump(pid,k,d){if(needWho())return;const p=S.prods.find(x=>x.id===pid);if(!p)return;const cur=+val(p,k)||0;const nv=Math.max(0,Math.round((cur+d)*100)/100);if(nv===cur)return;setOver(pid,k,nv);writeProd(pid,{[k]:nv,ts:Date.now(),por:S.quien});logMov(p,k,Math.round((nv-cur)*100)/100,nv);render()}
+function logMov(p,k,d,nv){const key=p.id+'|'+k;if(mb[key]&&mb[key].por!==S.quien)sendMov(key);const m=mb[key]||(mb[key]={d:0,por:S.quien,p:p.id,n:p.nombre,k});m.d=Math.round((m.d+d)*100)/100;m.nv=nv;clearTimeout(m.t);m.t=setTimeout(()=>sendMov(key),2500)}
+function sendMov(key){const m=mb[key];if(!m)return;delete mb[key];clearTimeout(m.t);if(!m.d||!S.db)return;const id=uid();S.db.doc('movimientos/'+id).set({id,tipo:'mov',pid:m.p,nombre:m.n,lugar:m.k,delta:m.d,nuevo:m.nv,por:m.por,ts:Date.now()}).catch(fail)}
+function flushMovs(){for(const key of Object.keys(mb))sendMov(key)}
+function commitCount(inp,cancel){if(!S.edit)return;const[pid,k]=S.edit.split('|');S.edit=null;const raw=inp.value;inp.blur();const p=S.prods.find(x=>x.id===pid);
+if(p&&!cancel){const cur=val(p,k);const v=num(raw);const nv=v==null?null:Math.max(0,v);if(nv!==cur){setOver(pid,k,nv);writeProd(pid,{[k]:nv,ts:Date.now(),por:S.quien});const id=uid();S.db.doc('movimientos/'+id).set({id,tipo:'conteo',pid,nombre:p.nombre,lugar:k,antes:cur,nuevo:nv,por:S.quien,ts:Date.now()}).catch(fail)}}render()}
+
+function avItem(a){const d=a.estado==='hecho',cf=S.confirm===a.id,id=esc(a.id);return`<div class="av${d?' done':''}"><div><div class="tgs"><span class="tg t-${esc(a.tipo)}">${esc(TIPOS[a.tipo]||a.tipo)}</span>${a.urgente&&!d?'<span class="tg u">Urgente</span>':''}</div><p class="tx">${esc(a.texto)}</p><div class="meta">${esc(a.por||'')} · ${esc(rel(a.ts))}${d?` · hecho por ${esc(a.hechoPor||'')} ${esc(rel(a.hechoTs))}`:''}</div></div>
+<div class="acts">${d?`<button type="button" class="btn sm" data-a="re" data-i="${id}">Reabrir</button>`:`<button type="button" class="btn sm ok" data-a="ok" data-i="${id}">Hecho</button>`}${isAdmin()?`<button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="del" data-i="${id}">${cf?'¿Borrar?':'Borrar'}</button>`:''}</div></div>`}
+function rAvisos(){const b=$('#avisosBody');if(!S.got.a){b.innerHTML=wait();return}
+const open=S.avisos.filter(a=>a.estado!=='hecho').sort((a,b)=>((b.urgente?1:0)-(a.urgente?1:0))||(b.ts-a.ts));const done=S.avisos.filter(a=>a.estado==='hecho').sort((a,b)=>(b.hechoTs||0)-(a.hechoTs||0)).slice(0,30);
+b.innerHTML=`<h3 class="ct">Pendientes <span class="cnt2">${open.length}</span></h3>${open.length?open.map(avItem).join(''):'<p class="soft">Nada pendiente.</p>'}${done.length?`<details class="done"${S.doneOpen?' open':''}><summary>Hechos recientes (${done.length})</summary>${done.map(avItem).join('')}</details>`:''}`}
+function addAviso(){if(needWho())return;const t=$('#avTxt').value.trim();if(!t){$('#avTxt').focus();toast('Escribe o dicta qué pasa');return}const id=uid();
+S.db.doc('avisos/'+id).set({id,tipo:S.tipo,texto:t.slice(0,600),urgente:$('#avUrg').checked,por:S.quien,ts:Date.now(),estado:'abierto'}).then(()=>toast('Aviso apuntado')).catch(fail);$('#avTxt').value='';$('#avUrg').checked=false;LS.set('of_draft','')}
+function avAct(a,id){if(a==='del'){if(S.confirm!==id){S.confirm=id;setTimeout(()=>{if(S.confirm===id){S.confirm=null;render()}},4000);render();return}S.confirm=null;S.db.doc('avisos/'+id).delete().catch(fail);return}
+if(needWho())return;S.db.doc('avisos/'+id).update(a==='ok'?{estado:'hecho',hechoPor:S.quien,hechoTs:Date.now()}:{estado:'abierto',hechoPor:null,hechoTs:null}).catch(fail)}
+
+function pedidoData(){return{lows:S.prods.filter(low).sort(byOrd),comp:S.avisos.filter(a=>a.tipo==='compra'&&a.estado!=='hecho').sort((a,b)=>a.ts-b.ts)}}
+function byProv(){const m=new Map();for(const c of marked()){if(!m.has(c.prov))m.set(c.prov,[]);m.get(c.prov).push(c)}const ord=[...provsSorted().map(p=>p.id).filter(id=>m.has(id)),...[...m.keys()].filter(k=>!provOf(k))];return ord.map(id=>[id,m.get(id)])}
+const lineOf=c=>`- ${c.nombre}${c.cantP?': '+c.cantP:''}`;
+function rPedido(){rPara();rCat()}
+function rPara(){const b=$('#paraPedir');if(!S.got.p||!S.got.a||!S.got.c){b.innerHTML=`<div class="card">${wait()}</div>`;return}
+const{lows,comp}=pedidoData();const bp=byProv();const total=marked().length+lows.length+comp.length;const adm=isAdmin();$('#copy').hidden=!adm;$('#waAll').hidden=!adm;
+let h=`<div class="card"><h3 class="ct">Para pedir <span class="cnt2">${total}</span></h3>${total?'':'<p class="soft">No falta nada.</p>'}${total&&!adm?'<p class="meta">Copiar y enviar los pedidos lo hacen los jefes, desde el modo jefes (botón de arriba a la derecha).</p>':''}`;
+for(const[pid,its]of bp){const cf=S.confirm==='prov:'+pid,p=provOf(pid),id=esc(pid);h+=`<div class="sup"><div class="suph"><b>${esc(provName(pid))}</b><span class="meta">${its.length} ${its.length===1?'producto':'productos'}${adm&&!(p&&p.telefono)?' · sin WhatsApp':''}</span></div><ul class="sul">${its.map(c=>`<li>${esc(c.nombre)}<span>${esc(c.cantP||'')}</span></li>`).join('')}</ul>${adm?`<div class="supa"><button type="button" class="btn sm" data-a="cpprov" data-pr="${id}">Copiar</button><button type="button" class="btn sm p" data-a="wa" data-pr="${id}">WhatsApp</button><button type="button" class="btn sm ${cf?'warn':'ok'}" data-a="pedido" data-pr="${id}">${cf?'¿Seguro? Toca otra vez':'Ya pedido'}</button></div>`:''}</div>`}
+if(lows.length)h+=`<div class="sup"><div class="suph"><b>Stock bajo mínimo</b><span class="meta">${lows.length}</span></div><ul class="sul">${lows.map(p=>`<li>${esc(p.nombre)}<span>hay ${fmt(tot(p))}${p.unidad?' '+esc(p.unidad):''} · mín ${fmt(num(p.minimo))}</span></li>`).join('')}</ul></div>`;
+if(comp.length)h+=`<div class="sup"><div class="suph"><b>Apuntado aparte</b><span class="meta">${comp.length}</span></div>${comp.map(a=>`<div class="pr"><span class="pn">${esc(a.texto)}</span><span class="pv">${esc(a.por||'')}</span>${adm?`<button type="button" class="btn sm ok" data-a="ok" data-i="${esc(a.id)}">Pedido</button>`:''}</div>`).join('')}</div>`;
+if(S.prods.length&&S.prods.every(p=>num(p.minimo)==null))h+='<p class="meta">El stock de la pizarra aún no tiene mínimos. Ponlos en Ajustes y lo que baje saldrá aquí solo.</p>';
+b.innerHTML=h+'</div>';$('#waAll').href='https://wa.me/?text='+encodeURIComponent(allText())}
+function catGroups(){const q=norm(S.pq);const items=S.cat.filter(c=>!q||norm(c.nombre).includes(q)||norm(provName(c.prov)).includes(q)||norm(c.genero).includes(q));let out;
+if(S.pview==='proveedor'){const ids=[...provsSorted().map(p=>p.id),...[...new Set(items.map(c=>c.prov))].filter(k=>!provOf(k))];out=ids.map(id=>[provName(id),items.filter(c=>c.prov===id).sort(byGen)])}
+else{const gs=[...new Set(items.map(c=>c.genero||'Otros'))].sort((a,b)=>genIdx(a)-genIdx(b)||a.localeCompare(b));out=gs.map(g=>[g,items.filter(c=>(c.genero||'Otros')===g).sort((a,b)=>norm(a.nombre).localeCompare(norm(b.nombre)))])}
+return out.filter(x=>x[1].length)}
+function rCat(){document.querySelectorAll('[data-pv]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.pv===S.pview));if(busy('#catBody'))return;const b=$('#catBody');if(!S.got.c||!S.got.v){b.innerHTML=wait();return}
+const g=catGroups();if(!g.length){b.innerHTML=`<p class="soft">${S.cat.length?'Nada coincide con la búsqueda.':'La lista de pedidos está vacía. Añade productos en Ajustes.'}</p>`;return}
+let h='';for(const[k,v]of g){const n=v.filter(c=>c.pedir).length;h+=`<h4 class="cg"><span>${esc(k)}</span>${n?`<span class="cnt2">${n} para pedir</span>`:''}</h4>`;
+for(const c of v){const on=!!c.pedir,id=esc(c.id);const sub=[S.pview==='proveedor'?(c.genero||''):provName(c.prov),c.cant?'normal: '+c.cant:'',c.nota||'',on&&c.porP?'pide '+c.porP:''].filter(Boolean).join(' · ');
+h+=`<div class="ci${on?' on':''}"><button type="button" class="cib" data-a="falta" data-c="${id}" aria-pressed="${on}"><span class="box" aria-hidden="true"></span><span class="cin">${esc(c.nombre)}</span><span class="cis">${esc(sub)}</span></button>${on?`<input type="text" class="ciq" id="q-${id}" data-cq="${id}" value="${esc(c.cantP||'')}" placeholder="cantidad" aria-label="Cantidad de ${esc(c.nombre)}">`:''}</div>`}}
+b.innerHTML=h}
+function toggleFalta(id){if(needWho())return;const c=S.cat.find(x=>x.id===id);if(!c)return;const f=!c.pedir?{pedir:true,cantP:c.cant||'',porP:S.quien,tsP:Date.now()}:{pedir:false};Object.assign(c,f);S.db.doc('catalogo/'+id).update(f).catch(fail);render()}
+function provDone(pid,direct){if(needWho())return;if(!direct&&S.confirm!=='prov:'+pid){S.confirm='prov:'+pid;setTimeout(()=>{if(S.confirm==='prov:'+pid){S.confirm=null;render()}},4000);render();return}S.confirm=null;
+const its=marked(pid);if(!its.length){$('#waOv').hidden=true;return}const now=Date.now();for(const c of its){c.pedir=false;S.db.doc('catalogo/'+c.id).update({pedir:false,ultimoPedido:now}).catch(fail)}
+const id=uid();S.db.doc('envios/'+id).set({id,prov:pid,provNombre:provName(pid),items:its.map(c=>({n:c.nombre,c:c.cantP||''})),por:S.quien,ts:now}).catch(fail);toast('Marcado como pedido a '+provName(pid));$('#waOv').hidden=true;render()}
+function waPhone(t){let d=String(t||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===9)d='34'+d;return d}
+function waMsg(pid){return`Hola, buenas. Pedido de O Funil (Redondela):\n\n${marked(pid).map(lineOf).join('\n')}\n\nGracias. Un saludo.`}
+function updWa(){const ph=waPhone($('#waTel').value);const a=$('#waGo');a.href=`https://wa.me/${ph}?text=${encodeURIComponent($('#waTxt').value)}`;a.textContent=ph?'Abrir WhatsApp':'Abrir WhatsApp y elegir contacto'}
+function openWa(pid){S.waProv=pid;const p=provOf(pid);$('#waT').textContent='Pedido a '+provName(pid);$('#waTel').value=(p&&p.telefono)||'';$('#waTxt').value=waMsg(pid);updWa();$('#waOv').hidden=false}
+function copyText(t,ta,ok){const show=()=>{if(ta){ta.hidden=false;ta.value=t;ta.scrollIntoView({block:'center'});ta.select()}toast('Selecciona el texto y cópialo')};try{navigator.clipboard.writeText(t).then(()=>{if(ta)ta.hidden=true;toast(ok||'Copiado')},show)}catch(e){show()}}
+const provText=pid=>`*${provName(pid).toUpperCase()}*\n${marked(pid).map(lineOf).join('\n')}`;
+function allText(){const{lows,comp}=pedidoData();const d=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});const bp=byProv();const parts=bp.map(([pid])=>provText(pid));
+if(lows.length)parts.push('*STOCK BAJO MÍNIMO*\n'+lows.map(p=>`- ${p.nombre}: hay ${fmt(tot(p))}${p.unidad?' '+p.unidad:''} (mín ${fmt(num(p.minimo))})`).join('\n'));
+if(comp.length)parts.push('*APUNTADO APARTE*\n'+comp.map(a=>`- ${a.texto}`).join('\n'));
+return`*Pedido O Funil · ${d}*\n\n${parts.length?parts.join('\n\n'):'Nada que pedir.'}`}
+function copyList(){copyText(allText(),$('#cpTxt'),'Lista copiada, separada por proveedor')}
+function copyProv(pid){copyText(provText(pid),$('#cpTxt'),'Copiado: '+provName(pid))}
+
+function feed(){const it=[];for(const m of S.movs){if(!m.ts)continue;const L=(LUG[m.lugar]||m.lugar||'').toLowerCase();let t;if(m.tipo==='conteo')t=`contó ${m.nombre} (${L}): ${fmt(m.nuevo)}${m.antes!=null?', antes '+fmt(m.antes):''}`;else t=(m.delta<0?`descontó ${fmt(-m.delta)} de ${m.nombre}`:`sumó ${fmt(m.delta)} a ${m.nombre}`)+` (${L}) · quedan ${fmt(m.nuevo)}`;it.push({ts:m.ts,por:m.por,t,k:'stock'})}
+for(const n of S.notas){if(n.ts)it.push({ts:n.ts,por:n.por,t:`dejó una nota de voz: “${n.texto}”`,k:'voz'})}
+for(const c of S.cat){if(c.pedir&&c.tsP)it.push({ts:c.tsP,por:c.porP,t:`marcó que falta ${c.nombre}${c.cantP?' ('+c.cantP+')':''} · ${provName(c.prov)}`,k:'pedido'})}
+for(const e of S.envios){if(e.ts)it.push({ts:e.ts,por:e.por,t:`marcó como pedido a ${e.provNombre||''}: ${(e.items||[]).map(x=>x.n+(x.c?' ('+x.c+')':'')).join(', ')}`,k:'pedido'})}
+for(const a of S.avisos){if(a.ts)it.push({ts:a.ts,por:a.por,t:`apuntó ${(TIPOS[a.tipo]||'aviso').toLowerCase()}: “${a.texto}”`,k:'aviso',u:a.urgente});if(a.estado==='hecho'&&a.hechoTs)it.push({ts:a.hechoTs,por:a.hechoPor,t:`marcó como hecho: “${a.texto}”`,k:'aviso'})}
+return it.sort((a,b)=>b.ts-a.ts)}
+const isNew=x=>x.ts>S.seen&&x.por!==S.quien;
+function markSeen(){S.seen=Date.now();LS.set('of_seen',S.seen);render()}
+function rNov(){const b=$('#novBody');document.querySelectorAll('[data-fl]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.fl===S.filtro));if(!S.got.m||!S.got.a){b.innerHTML=wait();return}
+let it=feed();const nw=it.filter(isNew).length;$('#novSum').textContent=nw?`${nw} sin ver desde la última vez en este dispositivo`:'Estás al día';if(S.filtro!=='todo')it=it.filter(x=>x.k===S.filtro);it=it.slice(0,150);
+let h='',last='';for(const x of it){const dk=dayKey(x.ts);if(dk!==last){if(last)h+='</ol>';h+=`<h3 class="day">${esc(dayName(x.ts))}</h3><ol class="feed">`;last=dk}h+=`<li class="${isNew(x)?'new':''}${x.u?' urg':''}"><time>${hm(x.ts)}</time><p><b>${esc(x.por||'Alguien')}</b> ${esc(x.t)}</p></li>`}
+b.innerHTML=last?h+'</ol>':'<p class="soft">Todavía no hay movimientos.</p>'}
+
+function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;
+$('#pinState').textContent=S.pinH?'Hay clave puesta. Para cambiarla, escribe la nueva y toca Guardar.':'Todavía no hay clave, así que ahora mismo cualquiera puede entrar en Ajustes. Pon una.';
+if(!busy('#persList'))$('#persList').innerHTML=S.pers.length?S.pers.map((n,i)=>`<span class="pchip">${esc(n)}<button type="button" data-a="pdel" data-n="${i}" aria-label="Quitar ${esc(n)}">×</button></span>`).join(''):'<p class="soft">Añadid los nombres de quien apunta.</p>';
+$('#grps').innerHTML=[...groups().keys()].map(g=>`<option value="${esc(g)}">`).join('');if(busy('#prodList'))return;if(!S.got.p){$('#prodList').innerHTML=wait();return}
+let h='';for(const[g,ps]of groups()){h+=`<h3 class="day">${esc(g)}</h3>`;for(const p of ps){const cf=S.confirm===p.id,id=esc(p.id);h+=`<div class="pe" data-p="${id}"><input type="text" id="pe-${id}-n" data-f="nombre" value="${esc(p.nombre)}" aria-label="Nombre"><input type="text" id="pe-${id}-g" data-f="grupo" list="grps" value="${esc(p.grupo||'')}" aria-label="Grupo"><input type="text" id="pe-${id}-u" data-f="unidad" value="${esc(p.unidad||'')}" placeholder="unidad" aria-label="Unidad"><input type="number" id="pe-${id}-m" data-f="minimo" inputmode="decimal" step="any" min="0" value="${p.minimo==null?'':esc(p.minimo)}" placeholder="mín" aria-label="Mínimo"><div class="pa"><button type="button" class="pm sm" data-a="up" aria-label="Subir">↑</button><button type="button" class="pm sm" data-a="dn" aria-label="Bajar">↓</button><button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="pdelp">${cf?'¿Borrar?':'Borrar'}</button></div></div>`}}
+$('#prodList').innerHTML=h||'<p class="soft">Sin productos.</p>';rProvEd();rCatEd()}
+const provOpts=sel=>provsSorted().map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(p.nombre)}</option>`).join('');
+function rProvEd(){if(!busy('#ncProv')){const cur=$('#ncProv').value;$('#ncProv').innerHTML=provOpts(cur)}if(busy('#provEd'))return;const b=$('#provEd');if(!S.got.v){b.innerHTML=wait();return}
+b.innerHTML=provsSorted().map(p=>{const id=esc(p.id),cf=S.confirm==='pdel:'+p.id;return`<div class="pvr" data-pr="${id}"><input type="text" id="pv-${id}-n" data-pf="nombre" value="${esc(p.nombre)}" aria-label="Nombre del proveedor"><input type="tel" id="pv-${id}-t" data-pf="telefono" value="${esc(p.telefono||'')}" placeholder="WhatsApp" aria-label="WhatsApp de ${esc(p.nombre)}"><button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="provdel">${cf?'¿Borrar?':'Borrar'}</button></div>`}).join('')||'<p class="soft">Sin proveedores.</p>'}
+function rCatEd(){$('#gens').innerHTML=[...new Set([...GEN,...S.cat.map(c=>c.genero).filter(Boolean)])].map(g=>`<option value="${esc(g)}">`).join('');if(busy('#catEd'))return;const b=$('#catEd');if(!S.got.c||!S.got.v){b.innerHTML=wait();return}
+const ids=[...provsSorted().map(p=>p.id),...[...new Set(S.cat.map(c=>c.prov))].filter(k=>!provOf(k))];
+b.innerHTML=ids.map(pid=>{const its=S.cat.filter(c=>c.prov===pid).sort(byGen);if(!its.length)return'';return`<details class="ced" data-pr="${esc(pid)}"${S.openDet.has(pid)?' open':''}><summary>${esc(provName(pid))} <span class="cnt2">${its.length}</span></summary>${its.map(c=>{const id=esc(c.id),cf=S.confirm==='cdel:'+c.id;return`<div class="ce" data-c="${id}"><input type="text" id="ce-${id}-n" data-cf="nombre" value="${esc(c.nombre)}" aria-label="Producto"><select id="ce-${id}-p" data-cf="prov" aria-label="Proveedor">${provOpts(c.prov)}</select><input type="text" id="ce-${id}-g" data-cf="genero" list="gens" value="${esc(c.genero||'')}" aria-label="Género"><input type="text" id="ce-${id}-c" data-cf="cant" value="${esc(c.cant||'')}" placeholder="cantidad" aria-label="Cantidad normal"><input type="text" id="ce-${id}-o" data-cf="nota" value="${esc(c.nota||'')}" placeholder="nota" aria-label="Nota"><button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="cdel">${cf?'¿Borrar?':'Borrar'}</button></div>`}).join('')}</details>`}).join('')||'<p class="soft">La lista está vacía.</p>'}
+const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30);
+function addCat(){if(!S.db||!S.got.c)return;const nombre=$('#ncNom').value.trim();if(!nombre){$('#ncNom').focus();return}const prov=$('#ncProv').value;if(!prov){toast('Elige un proveedor');return}const id=slug(prov+'-'+nombre)+'-'+uid().slice(-4);const mx=Math.max(0,...S.cat.filter(c=>c.prov===prov).map(c=>c.orden||0));
+S.db.doc('catalogo/'+id).set({id,nombre,prov,genero:$('#ncGen').value.trim()||'Otros',cant:$('#ncCant').value.trim(),nota:$('#ncNota').value.trim(),orden:mx+1}).then(()=>toast('Añadido a la lista de pedidos')).catch(fail);['#ncNom','#ncCant','#ncNota'].forEach(s=>$(s).value='')}
+function addProv(){const n=$('#nvNom').value.trim();if(!n){$('#nvNom').focus();return}if(!S.db||!S.got.v)return;const id=slug(n)+'-'+uid().slice(-4);const mx=Math.max(0,...S.provs.map(p=>p.orden||0));S.db.doc('proveedores/'+id).set({id,nombre:n,telefono:$('#nvTel').value.trim(),orden:mx+10}).then(()=>toast('Proveedor añadido')).catch(fail);$('#nvNom').value='';$('#nvTel').value=''}
+function twoTap(key,fn){if(S.confirm!==key){S.confirm=key;setTimeout(()=>{if(S.confirm===key){S.confirm=null;render()}},4000);render();return}S.confirm=null;fn()}
+function isAdmin(){if(!S.pinLoaded)return false;if(!S.pinH)return true;const a=LS.get('of_admin',null);return!!(a&&a.h===S.pinH&&(a.until===0||a.until>Date.now()))}
+async function hashPin(p){const s='ofunil-pin:'+p;try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const ch of s)h=((h*33)^ch.charCodeAt(0))>>>0;return'd'+h.toString(16)}}
+async function unlock(){const p=$('#pinIn').value.trim();if(!p){$('#pinIn').focus();return}if(!S.pinLoaded){toast('Espera a que carguen los datos');return}const h=await hashPin(p);$('#pinIn').value='';
+if(h!==S.pinH){toast('Clave incorrecta');return}LS.set('of_admin',{h,until:$('#pinKeep').checked?0:Date.now()+15*60e3});$('#pinKeep').checked=false;toast('Modo jefes abierto');render()}
+function lockNow(){LS.set('of_admin',null);toast('Modo jefes cerrado');render()}
+async function setPin(){if(!isAdmin()||!S.db)return;const p=$('#pinNew').value.trim();if(!/^\d{4,8}$/.test(p)){toast('La clave tiene que tener de 4 a 8 números');return}const h=await hashPin(p);
+S.db.doc('config/admin').set({pin:h}).then(()=>{S.pinH=h;S.pinLoaded=true;LS.set('of_admin',{h,until:0});$('#pinNew').value='';toast('Clave guardada');render()}).catch(fail)}
+async function importSeed(){if(!S.db||S.seeding)return;S.seeding=true;rStock();try{const db=S.db;
+const chk=await db.collection('catalogo').limit(1).get({source:'server'});const chk2=await db.collection('productos').limit(1).get({source:'server'});if(!chk.empty||!chk2.empty){toast('Ya hay datos cargados');S.seeding=false;render();return}
+const d=JSON.parse(document.getElementById('seedData').textContent);const b=db.batch();
+for(const col of['productos','avisos','proveedores','catalogo'])for(const x of d[col])b.set(db.doc(col+'/'+x.id),x);
+for(const k of Object.keys(d.config))b.set(db.doc('config/'+k),d.config[k]);
+await b.commit();toast('Datos cargados')}catch(e){fail(e)}S.seeding=false;render()}
+function savePers(list){if(!S.db||!S.cfgV){toast('Espera a que carguen los datos');return}S.db.doc('config/general').set({personas:list}).catch(fail)}
+function addPers(n){n=(n||'').trim().slice(0,30);if(!n)return false;if(!S.pers.includes(n))savePers([...S.pers,n]);return true}
+function moveProd(pid,dir){const p=S.prods.find(x=>x.id===pid);if(!p)return;const ps=groups().get(p.grupo||'Otros');const i=ps.indexOf(p),j=i+dir;if(j<0||j>=ps.length)return;const o=ps[j];let a=p.orden||0,b=o.orden||0;if(a===b)b=a+dir*.5;writeProd(p.id,{orden:b});writeProd(o.id,{orden:a})}
+function addProd(){if(!S.db||!S.got.p)return;const nombre=$('#npNom').value.trim();if(!nombre){$('#npNom').focus();return}const grupo=$('#npGrp').value.trim()||'Otros';const sorted=[...S.prods].sort(byOrd);const inG=sorted.filter(p=>(p.grupo||'Otros')===grupo);
+let orden;if(inG.length){const mx=inG[inG.length-1].orden||0;const nx=sorted.find(p=>(p.orden||0)>mx);orden=nx?(mx+(nx.orden||0))/2:mx+10}else orden=(sorted.length?(sorted[sorted.length-1].orden||0):0)+100;
+const id=nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30)+'-'+uid().slice(-4);
+S.db.doc('productos/'+id).set({id,nombre,grupo,unidad:$('#npUn').value.trim(),minimo:num($('#npMin').value),nevera:null,congelador:null,orden,ts:Date.now(),por:S.quien||''}).then(()=>toast('Producto añadido')).catch(fail);['#npNom','#npUn','#npMin'].forEach(s=>$(s).value='')}
+
+function badges(){const open=S.avisos.filter(a=>a.estado!=='hecho').length;const{lows,comp}=pedidoData();const nv=feed().filter(isNew).length;setB('avisos',open);setB('pedido',lows.length+comp.length+marked().length);setB('novedades',nv);document.title=(nv?`(${nv}) `:'')+'O Funil Cocina'}
+function setB(v,n){const e=document.querySelector(`nav.tabs [data-v="${v}"] .bd`);e.textContent=n>99?'99+':String(n);e.hidden=!n}
+function openWho(){$('#whoList').innerHTML=S.pers.map(n=>`<button type="button" data-w="${esc(n)}" aria-pressed="${n===S.quien}">${esc(n)}</button>`).join('');$('#whoOv').hidden=false}
+function setWho(n){S.quien=n;LS.set('of_quien',n);$('#whoOv').hidden=true;render()}
+function dot(){const d=$('#dot');d.className='dot'+(!navigator.onLine?' off':S.db&&S.got.p?' on':'');d.title=!navigator.onLine?'Sin internet':S.db?'Conectado':'Conectando'}
+
+function drawLang(){document.querySelectorAll('[data-lg]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.lg===S.lang))}
+function drawMics(){const av=S.listen&&S.target==='av',vz=S.listen&&S.target==='vz';const m=$('#mic');m.classList.toggle('on',av);m.setAttribute('aria-label',av?'Parar dictado':'Dictar con la voz');$('#micT').textContent=av?'Parar':'Dictar';
+const b=$('#vzMic');b.classList.toggle('on',vz);b.disabled=!S.dict||S.vzBusy;b.setAttribute('aria-label',vz?'Terminar':'Empezar a hablar');
+$('#vzLbl').textContent=!S.dict?(S.noDict?'':'Preparando el micro…'):vz?(S.dstate==='starting'?'Abriendo el micro…':'Escuchando… toca para terminar'):'Toca y habla';$('#vzGo').disabled=S.vzBusy;$('#vzGo').textContent='Revisar y guardar'}
+function makeDictation(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;let rec=null,state='idle',hP=()=>{},hF=()=>{},hS=()=>{};const set=(s,reason)=>{state=s;hS({state:s,reason})};
+return{start(o){return new Promise((res,rej)=>{if(rec){res();return}const r=new SR();rec=r;r.lang=o&&o.language==='gl'?'gl-ES':'es-ES';r.continuous=true;r.interimResults=true;r._why='';
+r.onstart=()=>{set('listening');res()};
+r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal){const tx=x[0].transcript.trim();if(tx)hF({text:' '+tx})}else interim+=x[0].transcript}hP({text:interim})};
+r.onerror=e=>{const c=/not-allowed|service-not-allowed/.test(e.error)?'not_granted':e.error==='language-not-supported'?'unavailable':e.error==='no-speech'||e.error==='aborted'?'stopped':'upstream_error';r._why=c;if(state==='starting')rej({code:c})};
+r.onend=()=>{const why=r._why||(r._stopped?'stopped':'viewer_stopped');if(rec===r)rec=null;hP({text:''});set('idle',why)};
+set('starting');try{r.start()}catch(err){rec=null;set('idle','upstream_error');rej({code:'upstream_error'})}})},
+stop(){return new Promise(res=>{if(!rec){res();return}const r=rec;r._stopped=true;const prev=r.onend;r.onend=ev=>{prev(ev);res()};try{r.stop()}catch(e){res()}setTimeout(res,1500)})},
+active(){return state!=='idle'},onPartial(f){hP=f},onFinal(f){hF=f},onState(f){hS=f}}}
+function noDict(){S.noDict=true;$('#mic').hidden=true;$('#vzMic').hidden=true;$('#vzLang').hidden=true;$('#vzLbl').hidden=true;$('#vzNo').hidden=false}
+function wireMic(){const d=S.dict;$('#mic').hidden=false;
+d.onPartial(({text})=>{const l=$(S.target==='vz'?'#vzLive':'#live');l.hidden=!text;l.textContent=text||''});
+d.onFinal(({text})=>{const t=$(S.target==='vz'?'#vzTxt':'#avTxt');if(text)t.value=t.value?t.value+text:text.trimStart();$('#live').hidden=true;$('#vzLive').hidden=true;LS.set(S.target==='vz'?'of_vz':'of_draft',t.value)});
+d.onState(({state,reason})=>{const prev=S.dstate;S.dstate=state;S.listen=state!=='idle';drawMics();if(state!=='idle'||(prev!=='listening'&&prev!=='finishing'))return;
+if(reason==='rate_limited')toast('El micro está ocupado. Prueba en unos segundos.');else if(reason==='upstream_error')toast('Falló el dictado. Prueba otra vez.');else if(reason==='not_granted')toast('Sin permiso de micrófono: escribe la nota');
+if(S.target==='vz'&&!S.vzBusy&&$('#vzTxt').value.trim()&&reason==='stopped')setTimeout(interpret,80)});drawMics()}
+function micClick(target){const d=S.dict;if(!d)return;if(S.listen){d.stop().catch(()=>{});return}S.target=target;const language=target==='vz'?S.lang:'es';
+d.start({language}).catch(err=>{const c=String(err&&(err.code||err.message)||err);if(/unavailable/.test(c)&&language==='gl'){S.lang='es';LS.set('of_lang','es');drawLang();toast('Aquí no hay dictado en gallego. Toca otra vez para hablar en castellano.')}else if(/unavailable/.test(c)){noDict();toast('El dictado no está disponible en este dispositivo')}else if(/not_granted/.test(c))toast('Sin permiso de micrófono: escribe la nota');else if(/rate_limited/.test(c))toast('El micro está ocupado. Prueba en unos segundos.');else if(!/stopped|dismissed/.test(c))toast('No se pudo empezar el dictado');drawMics()});drawMics()}
+
+function stockText(it){const p=S.prods.find(x=>x.id===it.pid);const cur=p?val(p,it.lugar):null;const c0=+cur||0;const nv=it.modo==='contar'?it.cantidad:Math.max(0,Math.round((it.modo==='sumar'?c0+it.cantidad:c0-it.cantidad)*100)/100);
+return{cur,nv,t:`${it.modo==='restar'?`Quitar ${fmt(it.cantidad)} de`:it.modo==='sumar'?`Sumar ${fmt(it.cantidad)} a`:'Conteo de'} ${it.nombre} (${LUG[it.lugar].toLowerCase()}): ${fmt(cur)} → ${fmt(nv)}`}}
+function cleanRes(o,txt){const items=[];for(const x of(o&&Array.isArray(o.items)?o.items:[]).slice(0,12)){if(!x||typeof x!=='object')continue;
+if(x.tipo==='pedido'){const c=S.cat.find(y=>y.id===x.item);if(c){const q=typeof x.cantidad==='number'?String(x.cantidad):typeof x.cantidad==='string'?x.cantidad.trim().slice(0,40):'';items.push({k:'pedido',cid:c.id,nombre:c.nombre,prov:c.prov,cant:q,on:true})}continue}
+if(x.tipo==='stock'){const p=S.prods.find(y=>y.id===x.pid);const c=num(x.cantidad);if(p&&LUG[x.lugar]&&c!=null&&c>=0&&['restar','sumar','contar'].includes(x.modo))items.push({k:'stock',pid:p.id,nombre:p.nombre,lugar:x.lugar,modo:x.modo,cantidad:c,on:true})}
+else if(TIPOS[x.tipo]&&typeof x.texto==='string'&&x.texto.trim())items.push({k:'aviso',tipo:x.tipo,texto:x.texto.trim().slice(0,300),urgente:!!x.urgente,on:true})}
+return{txt,resumen:o&&typeof o.resumen==='string'?o.resumen.slice(0,400):'',items,err:''}}
+const NUMW={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,media:0.5,medio:0.5};
+const UNITW=/^(cajas?|botes?|paquetes?|packs?|kg|kilos?|sacos?|bolsas?|latas?|botellas?|garrafas?|unidades?)$/;
+const RX={need:/ (acab|agot|termin|falta|faltan|queda poc|quedan poc|no queda|no hay|pedir|pide|pidan|comprar|necesit)/,out:/ (saq|sac[oa]|sacamos|sacado|quit|gast|use |usad|tir[eo] |tirad|descongel)/,inn:/ (meti|metid|entr[oa]|llego|llegaron|recib|anad|sume|guard[eo] )/,cnt:/ (quedan|queda|hay|cont[eo] |contad)\s/,ave:/ (roto|rota|rompi|no funciona|no va |no enfria|no calienta|averi|gotea|pierde agua|estropead|no tira)/,urg:/ (urgente|ya mismo|para hoy|hoy mismo)/};
+function keysOf(nombre,extra){const n=norm(nombre).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();const ks=new Set([n]);if(extra){const s=n.replace(/^queso\s+/,'');if(s!==n&&s.length>=4)ks.add(s)}for(const k of[...ks]){ks.add(k.endsWith('s')?k.slice(0,-1):k+'s')}return[...ks].filter(k=>k.length>=3)}
+function numBefore(cl,pos){const w=cl.slice(0,pos).trim().split(' ').filter(x=>x&&!/^(de|del|la|el|los|las|unos|unas)$/.test(x));const last=w[w.length-1]||'',last2=w[w.length-2]||'';
+const toN=x=>/^\d+([.,]\d+)?$/.test(x)?parseFloat(x.replace(',','.')):NUMW[x]!=null?NUMW[x]:null;let n=toN(last),unit='';if(n==null&&UNITW.test(last)){n=toN(last2);unit=last}return n==null?null:{n,unit}}
+function cap(s){s=s.trim();return s.charAt(0).toUpperCase()+s.slice(1)}
+function localParse(txt){const orig=txt.split(/[.;,\n]+|\s+y\s+|\s+tambi[eé]n\s+|\s+adem[aá]s\s+/i).map(s=>s.trim()).filter(Boolean);
+const items=[],seenC=new Set(),seenS=new Set();let ctx=null;
+const cats=S.cat.map(c=>({c,keys:keysOf(c.nombre,true)})).flatMap(x=>x.keys.map(k=>({c:x.c,k}))).sort((a,b)=>b.k.length-a.k.length);
+const prods=S.prods.map(p=>({p,keys:keysOf(p.nombre,false)})).flatMap(x=>x.keys.map(k=>({p:x.p,k}))).sort((a,b)=>b.k.length-a.k.length);
+for(const o of orig){let cl=' '+norm(o).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()+' ';
+if(RX.ave.test(cl)){items.push({k:'aviso',tipo:'averia',texto:cap(o),urgente:RX.urg.test(cl),on:true});ctx=null;continue}
+if(RX.need.test(cl))ctx='need';else if(RX.out.test(cl))ctx='out';else if(RX.inn.test(cl))ctx='in';else if(RX.cnt.test(cl))ctx='cnt';
+let hit=false;
+if(ctx==='need'){for(const{c,k}of cats){const i=cl.indexOf(' '+k+' ');if(i<0)continue;const nn=norm(c.nombre);cl=cl.slice(0,i)+' # '+cl.slice(i+k.length+1);if(seenC.has(nn))continue;seenC.add(nn);hit=true;
+const q=numBefore(cl,i);items.push({k:'pedido',cid:c.id,nombre:c.nombre,prov:c.prov,cant:q?(fmt(q.n)+(q.unit?' '+q.unit:'')):'',on:true})}
+if(!hit&&cl.replace(RX.need,' ').replace(/ (se|el|la|los|las|de|del|un|una|ya|hay|que|me|nos) /g,' ').trim().length>3)items.push({k:'aviso',tipo:'compra',texto:cap(o),urgente:RX.urg.test(cl),on:true})}
+else if(ctx){for(const{p,k}of prods){const i=cl.indexOf(' '+k+' ');if(i<0)continue;cl=cl.slice(0,i)+' # '+cl.slice(i+k.length+1);if(seenS.has(p.id))continue;const q=numBefore(cl,i);if(!q)continue;
+let lugar=/congel/.test(cl)?'congelador':/ (fresc|nevera|camara)/.test(cl)?'nevera':null;if(!lugar){const a=val(p,'nevera'),b=val(p,'congelador');if(a!=null&&b==null)lugar='nevera';else if(b!=null&&a==null)lugar='congelador'}if(!lugar)continue;
+seenS.add(p.id);items.push({k:'stock',pid:p.id,nombre:p.nombre,lugar,modo:ctx==='out'?'restar':ctx==='in'?'sumar':'contar',cantidad:q.n,on:true})}}}
+return{txt,resumen:'',items:items.slice(0,12),err:''}}
+function interpret(){const txt=$('#vzTxt').value.trim();if(!txt){toast('Primero habla o escribe la nota');return}if(needWho()||S.vzBusy)return;let r;try{r=localParse(txt)}catch(e){r={txt,resumen:'',items:[],err:''}}S.vzRes=r;rVozRes();const c=$('#vzRes');if(c&&c.scrollIntoView)c.scrollIntoView({block:'start',behavior:'smooth'})}
+function rVozRes(){const c=$('#vzRes');if(S.vzBusy){c.hidden=false;c.innerHTML='<p class="think"><span class="spin" aria-hidden="true"></span>Leyendo la nota…</p>';return}const r=S.vzRes;if(!r){c.hidden=true;c.innerHTML='';return}c.hidden=false;
+let h=`<h3 class="ct">Lo que he detectado</h3><p class="meta">Revísalo: desmarca lo que no sea y corrige el texto si hace falta.</p>${r.err?`<p class="note">${esc(r.err)}</p>`:''}${r.resumen?`<p>${esc(r.resumen)}</p>`:''}`;
+const tagOf=it=>it.k==='stock'?'<span class="tg">Stock</span>':it.k==='pedido'?'<span class="tg">Pedido</span>':`<span class="tg t-${esc(it.tipo)}">${esc(TIPOS[it.tipo])}</span>${it.urgente?'<span class="tg u">Urgente</span>':''}`;
+const bodyOf=(it,i)=>it.k==='stock'?`<p class="tx">${esc(stockText(it).t)}</p>`:it.k==='pedido'?`<p class="tx">Falta ${esc(it.nombre)} · ${esc(provName(it.prov))}${it.cant?' · '+esc(it.cant):''}</p>`:`<input type="text" id="vzt${i}" data-ix="${i}" value="${esc(it.texto)}" aria-label="Texto del aviso">`;
+h+=r.items.length?r.items.map((it,i)=>`<div class="prop"><input type="checkbox" id="vzc${i}" data-ix="${i}" ${it.on?'checked':''} aria-label="Incluir"><div><div class="tgs">${tagOf(it)}</div>${bodyOf(it,i)}</div></div>`).join(''):(r.err?'':'<p class="soft">No he detectado productos, compras ni cambios de stock. Se guardará solo la nota, y los jefes la verán en Novedades.</p>');
+h+=`<div class="crow"><button type="button" class="btn ghost" data-a="vzdrop">Descartar</button>${r.err&&S.sample?'<button type="button" class="btn" data-a="vzretry">Probar otra vez</button>':''}<button type="button" class="btn p" data-a="vzsave" style="margin-left:auto">${r.items.some(x=>x.on)?'Guardar y apuntar':'Guardar la nota'}</button></div><p class="meta">Al guardar, los jefes ven la nota en Novedades, y los avisos en Avisos y Pedido.</p>`;c.innerHTML=h}
+function saveVoz(){if(needWho()||!S.vzRes)return;const r=S.vzRes,nid=uid(),now=Date.now();let n=0;
+for(const it of r.items){if(!it.on)continue;if(it.k==='pedido'){const c=S.cat.find(x=>x.id===it.cid);if(!c)continue;const f={pedir:true,cantP:it.cant||c.cant||'',porP:S.quien,tsP:now};Object.assign(c,f);S.db.doc('catalogo/'+c.id).update(f).catch(fail);n++;continue}
+if(it.k==='aviso'){const id=uid();S.db.doc('avisos/'+id).set({id,tipo:it.tipo,texto:it.texto,urgente:it.urgente,por:S.quien,ts:now,estado:'abierto',nota:nid}).catch(fail);n++;continue}
+const p=S.prods.find(x=>x.id===it.pid);if(!p)continue;const{cur,nv}=stockText(it);if(nv===cur)continue;const c0=+cur||0;setOver(p.id,it.lugar,nv);writeProd(p.id,{[it.lugar]:nv,ts:now,por:S.quien});const id=uid();
+S.db.doc('movimientos/'+id).set(it.modo==='contar'?{id,tipo:'conteo',pid:p.id,nombre:p.nombre,lugar:it.lugar,antes:cur,nuevo:nv,por:S.quien,ts:now,nota:nid}:{id,tipo:'mov',pid:p.id,nombre:p.nombre,lugar:it.lugar,delta:Math.round((nv-c0)*100)/100,nuevo:nv,por:S.quien,ts:now,nota:nid}).catch(fail);n++}
+S.db.doc('notas/'+nid).set({id:nid,texto:r.txt.slice(0,3000),resumen:r.resumen||'',por:S.quien,ts:now,acciones:n}).then(()=>toast(n?`Nota guardada · ${n} ${n===1?'cosa apuntada':'cosas apuntadas'}`:'Nota guardada')).catch(fail);
+S.vzRes=null;$('#vzTxt').value='';LS.set('of_vz','');rVozRes();render()}
+function rVoz(){drawMics();drawLang();const b=$('#vzList');if(!S.got.n){b.innerHTML=wait();return}const ns=S.notas.slice(0,15);
+b.innerHTML=ns.length?ns.map(n=>`<div class="nota"><div class="meta"><b>${esc(n.por||'')}</b> · ${esc(rel(n.ts))}${n.acciones?` · ${n.acciones} ${n.acciones===1?'cosa apuntada':'cosas apuntadas'}`:''}</div>${n.resumen?`<p><b>${esc(n.resumen)}</b></p>`:''}<p class="soft">“${esc(n.texto)}”</p></div>`).join(''):'<p class="soft">Todavía no hay notas de voz.</p>'}
+
+function sub(qry,fb,cb){let ok=false;const lt=setTimeout(()=>{if(!ok){S.msg='La conexión va lenta. Si no carga, recarga la página.';render()}},10000);
+try{qry.onSnapshot(s=>{ok=true;clearTimeout(lt);S.msg='';cb(s);dot()},e=>{clearTimeout(lt);if(fb)sub(fb(),null,cb);else{S.msg=/api.?key|API_KEY|invalid/i.test(String(e&&(e.message||e.code)||''))?'La clave de Firebase no es válida. Pásale a Claude el bloque firebaseConfig copiado con el botón de copiar.':/permission/i.test(String(e&&(e.code||e.message)||''))?'Firebase no deja leer los datos. Revisa que las reglas estén publicadas.':'No se pudieron leer los datos. Revisa la conexión a internet.';render()}})}catch(e){clearTimeout(lt);if(fb)sub(fb(),null,cb)}}
+async function boot(){S.dict=makeDictation();if(S.dict)wireMic();else noDict();
+const cfg=window.FIREBASE_CONFIG||{};if(!window.firebase||!cfg.apiKey||/PEGA/.test(cfg.apiKey)){S.msg=!window.firebase?'No se pudo cargar Firebase. Revisa la conexión a internet y recarga.':'Falta conectar la base de datos de Firebase.';render();return}
+let db;try{firebase.initializeApp(cfg);db=firebase.firestore();try{db.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}try{await db.enablePersistence({synchronizeTabs:true})}catch(e){}}catch(e){S.msg='No se pudo conectar con Firebase. Revisa la configuración.';render();return}
+S.db=db;dot();
+sub(db.collection('productos'),null,s=>{S.prods=docs(s);recon();S.got.p=true;render()});
+sub(db.collection('avisos').orderBy('ts','desc').limit(200),()=>db.collection('avisos'),s=>{S.avisos=docs(s);S.got.a=true;render()});
+sub(db.collection('movimientos').orderBy('ts','desc').limit(200),()=>db.collection('movimientos'),s=>{S.movs=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,200);S.got.m=true;render()});
+sub(db.collection('notas').orderBy('ts','desc').limit(100),()=>db.collection('notas'),s=>{S.notas=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.n=true;render()});
+sub(db.collection('catalogo'),null,s=>{S.cat=docs(s);S.got.c=true;render()});
+sub(db.collection('proveedores'),null,s=>{S.provs=docs(s);S.got.v=true;render()});
+sub(db.collection('envios').orderBy('ts','desc').limit(100),()=>db.collection('envios'),s=>{S.envios=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.e=true;render()});
+try{db.doc('config/admin').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pinH=(x&&x.pin)||null;if(S.pinH||!(s.metadata&&s.metadata.fromCache))S.pinLoaded=true;render()},()=>{})}catch(e){}
+try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}}
+
+document.addEventListener('click',e=>{const nb=e.target.closest('nav.tabs button');if(nb){location.hash=nb.dataset.v;return}
+const t=e.target.closest('[data-t]');if(t){S.tipo=t.dataset.t;document.querySelectorAll('#tipos .chip').forEach(c=>c.setAttribute('aria-pressed',c===t));return}
+const fl=e.target.closest('[data-fl]');if(fl){S.filtro=fl.dataset.fl;render();return}
+const w=e.target.closest('[data-w]');if(w){setWho(w.dataset.w);return}
+const lg=e.target.closest('[data-lg]');if(lg){S.lang=lg.dataset.lg;LS.set('of_lang',S.lang);drawLang();return}
+const pv=e.target.closest('[data-pv]');if(pv){S.pview=pv.dataset.pv;LS.set('of_pview',S.pview);rCat();return}
+const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+if(a==='seed'){importSeed();return}if(a==='falta'){toggleFalta(b.dataset.c);return}if(a==='wa'){openWa(b.dataset.pr);return}if(a==='cpprov'){copyProv(b.dataset.pr);return}if(a==='pedido'){provDone(b.dataset.pr);return}
+if(a==='cdel'){const cid=b.closest('.ce')?.dataset.c;if(cid)twoTap('cdel:'+cid,()=>S.db.doc('catalogo/'+cid).delete().catch(fail));return}
+if(a==='provdel'){const pid=b.closest('.pvr')?.dataset.pr;if(pid)twoTap('pdel:'+pid,()=>S.db.doc('proveedores/'+pid).delete().catch(fail));return}
+if(a==='vzsave'){saveVoz();return}if(a==='vzdrop'){S.vzRes=null;rVozRes();return}if(a==='vzretry'){S.vzRes=null;interpret();return}
+if(a==='d'||a==='u')bump(b.dataset.p,b.dataset.k,a==='d'?-1:1);
+else if(a==='c'){if(needWho())return;S.edit=b.dataset.p+'|'+b.dataset.k;rStock()}
+else if(a==='ok'||a==='re'||a==='del')avAct(a,b.dataset.i);
+else if(a==='pdel'){const i=+b.dataset.n;savePers(S.pers.filter((_,k)=>k!==i))}
+else{const pid=b.closest('.pe')?.dataset.p;if(!pid)return;if(a==='up'||a==='dn')moveProd(pid,a==='up'?-1:1);else if(a==='pdelp'){if(S.confirm!==pid){S.confirm=pid;setTimeout(()=>{if(S.confirm===pid){S.confirm=null;render()}},4000);render();return}S.confirm=null;S.db.doc('productos/'+pid).delete().catch(fail)}}});
+document.addEventListener('keydown',e=>{if(e.target.id==='cnt'){if(e.key==='Enter'){e.preventDefault();commitCount(e.target)}else if(e.key==='Escape')commitCount(e.target,true)}else if(e.key==='Enter'&&e.target.id==='persIn'){if(addPers(e.target.value))e.target.value=''}else if(e.key==='Enter'&&e.target.id==='whoIn')$('#whoOk').click()});
+document.addEventListener('focusout',e=>{if(e.target.id==='cnt')commitCount(e.target);else setTimeout(render,0)});
+document.addEventListener('change',e=>{const ix=e.target.dataset&&e.target.dataset.ix;if(ix!=null&&S.vzRes&&S.vzRes.items[+ix]){const it=S.vzRes.items[+ix];if(e.target.type==='checkbox'){it.on=e.target.checked;const sv=$('[data-a="vzsave"]');if(sv)sv.textContent=S.vzRes.items.some(x=>x.on)?'Guardar y apuntar':'Guardar la nota'}else{const v=e.target.value.trim();if(v)it.texto=v.slice(0,300)}return}
+const ds=e.target.dataset||{};
+if(ds.cq){const c=S.cat.find(x=>x.id===ds.cq);if(c){c.cantP=e.target.value.trim();S.db.doc('catalogo/'+c.id).update({cantP:c.cantP}).catch(fail)}return}
+if(ds.cf){const cid=e.target.closest('.ce')?.dataset.c;const v=e.target.value.trim();if(!cid||(ds.cf==='nombre'&&!v))return;S.db.doc('catalogo/'+cid).update({[ds.cf]:v}).catch(fail);return}
+if(ds.pf){const prid=e.target.closest('.pvr')?.dataset.pr;const v=e.target.value.trim();if(!prid||(ds.pf==='nombre'&&!v))return;S.db.doc('proveedores/'+prid).update({[ds.pf]:v}).catch(fail);return}
+const f=ds.f;const pid=e.target.closest('.pe')?.dataset.p;if(!f||!pid)return;let v=e.target.value.trim();if(f==='minimo')v=num(v);if(f==='nombre'&&!v)return;writeProd(pid,{[f]:v})});
+document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.classList.contains('done'))S.doneOpen=t.open;else if(t.classList.contains('ced')){const pid=t.dataset.pr;if(t.open)S.openDet.add(pid);else S.openDet.delete(pid)}},true);
+$('#catQ').addEventListener('input',e=>{S.pq=e.target.value;rCat()});
+$('#waTxt').addEventListener('input',updWa);$('#waTel').addEventListener('input',updWa);
+$('#waCopy').addEventListener('click',()=>copyText($('#waTxt').value,null));
+$('#waX').addEventListener('click',()=>{$('#waOv').hidden=true});
+$('#waDone').addEventListener('click',()=>provDone(S.waProv,true));
+$('#waTelSave').addEventListener('click',()=>{const p=provOf(S.waProv);if(!p||!S.db)return;const t=$('#waTel').value.trim();S.db.doc('proveedores/'+p.id).update({telefono:t}).then(()=>toast('WhatsApp guardado')).catch(fail)});
+$('#nvAdd').addEventListener('click',addProv);$('#ncAdd').addEventListener('click',addCat);
+$('#who').addEventListener('click',openWho);$('#whoX').addEventListener('click',()=>{$('#whoOv').hidden=true});
+$('#whoOk').addEventListener('click',()=>{const n=$('#whoIn').value.trim();if(!n)return;if(isAdmin())addPers(n);$('#whoIn').value='';setWho(n)});
+$('#pinGo').addEventListener('click',unlock);$('#pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+$('#pinSave').addEventListener('click',setPin);$('#lockNow').addEventListener('click',lockNow);
+$('#avAdd').addEventListener('click',addAviso);$('#copy').addEventListener('click',copyList);$('#seenBtn').addEventListener('click',markSeen);
+$('#persAdd').addEventListener('click',()=>{if(addPers($('#persIn').value))$('#persIn').value=''});$('#npAdd').addEventListener('click',addProd);
+$('#avTxt').value=LS.get('of_draft','');$('#avTxt').addEventListener('input',e=>LS.set('of_draft',e.target.value));
+$('#mic').addEventListener('click',()=>micClick('av'));$('#vzMic').addEventListener('click',()=>micClick('vz'));
+$('#vzGo').addEventListener('click',()=>{if(S.listen&&S.target==='vz'){S.dict.stop().then(()=>interpret(),()=>interpret());return}interpret()});
+$('#vzClr').addEventListener('click',()=>{$('#vzTxt').value='';LS.set('of_vz','');S.vzRes=null;rVozRes()});
+$('#vzTxt').value=LS.get('of_vz','');$('#vzTxt').addEventListener('input',e=>LS.set('of_vz',e.target.value));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushMovs();else render()});window.addEventListener('pagehide',flushMovs);
+window.addEventListener('online',dot);window.addEventListener('offline',dot);window.addEventListener('hashchange',show);
+setInterval(()=>{if(!S.edit)render()},60000);
+show();dot();boot();
+}
+</script>
+</body>
+</html>
