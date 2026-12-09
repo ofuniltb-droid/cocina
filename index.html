@@ -449,7 +449,7 @@ const LUG={nevera:'Fresco',congelador:'Congelador'};
 const TIPOS={compra:'Compra',tarea:'Tarea',averia:'Avería',incidencia:'Incidencia'};
 const VIEWS=['stock','voz','avisos','pedido','novedades','ajustes'];
 const S={db:null,prods:[],avisos:[],movs:[],notas:[],pers:[],cfgV:false,got:{},msg:'',quien:LS.get('of_quien',''),seen:LS.get('of_seen',0),tipo:'compra',filtro:'todo',edit:null,confirm:null,doneOpen:false,prev:null,dict:null,noDict:false,listen:false,dstate:'idle',target:'av',lang:LS.get('of_lang','es'),sample:null,vzBusy:false,vzRes:null,cat:[],provs:[],envios:[],pview:LS.get('of_pview','genero'),pq:'',waProv:null,openDet:new Set()};
-const GEN=['Quesos','Carnes y embutidos','Panes','Frutas y verduras','Hierbas y especias','Lácteos y huevos','Salsas','Conservas y snacks','Aceites y básicos','Congelados y precocinados','Bebidas','Limpieza','Papel y consumibles','Packaging'];
+const GEN=['Quesos','Carnes y embutidos','Panes','Frutas y verduras','Hierbas y especias','Lácteos y huevos','Salsas','Conservas y snacks','Aceites y básicos','Congelados y precocinados','Bebidas','Aguas y refrescos','Cervezas y sidra','Vinos','Licores y destilados','Material de barra','Limpieza','Papel y consumibles','Packaging'];
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const provOf=id=>S.provs.find(p=>p.id===id);
 const provName=id=>(provOf(id)||{}).nombre||'Sin proveedor';
