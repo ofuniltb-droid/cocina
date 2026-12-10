@@ -235,6 +235,11 @@ details.done summary{font-weight:700;cursor:pointer;min-height:44px;display:flex
 .cis{font-size:13px;color:var(--soft)}
 .ci.on .cin{color:var(--pur)}
 .ciq{width:min(130px,32vw)!important}
+.cntp{grid-column:1/-1;background:var(--pur2);border-radius:10px;padding:12px;margin:0 0 10px}
+.cntq{margin:0;font-weight:700;font-size:17px}
+.cntr{display:flex;align-items:center;gap:10px}
+.stp{width:56px;height:56px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-size:28px;font-weight:700;line-height:1}
+.cntn{width:96px!important;text-align:center;font-size:24px!important;font-weight:700}
 #catQ{margin-bottom:4px}
 </style>
 <section id="v-pedido" hidden>
@@ -390,7 +395,7 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
     </div>
     <div class="card">
       <h3 class="ct">Lista de pedidos</h3>
-      <p class="meta">Producto · proveedor · género · cantidad normal · nota. Se guarda al salir de cada casilla.</p>
+      <p class="meta">Producto · proveedor · género · lo que debe haber entre nevera y almacén · nota. Se guarda al salir de cada casilla.</p>
       <datalist id="gens"></datalist>
       <div id="catEd"></div>
       <h3 class="day">Añadir a la lista</h3>
@@ -398,7 +403,7 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
         <input type="text" id="ncNom" placeholder="Producto" aria-label="Producto">
         <select id="ncProv" aria-label="Proveedor"></select>
         <input type="text" id="ncGen" list="gens" placeholder="Género" aria-label="Género">
-        <input type="text" id="ncCant" placeholder="Cantidad normal" aria-label="Cantidad normal">
+        <input type="text" id="ncCant" placeholder="Debe haber (nevera + almacén)" aria-label="Debe haber entre nevera y almacén">
         <input type="text" id="ncNota" placeholder="Nota" aria-label="Nota">
         <button class="btn p" id="ncAdd" type="button">Añadir</button>
       </div>
@@ -561,10 +566,16 @@ return out.filter(x=>x[1].length)}
 function rCat(){document.querySelectorAll('[data-pv]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.pv===S.pview));if(busy('#catBody'))return;const b=$('#catBody');if(!S.got.c||!S.got.v){b.innerHTML=wait();return}
 const g=catGroups();if(!g.length){b.innerHTML=`<p class="soft">${S.cat.length?'Nada coincide con la búsqueda.':'La lista de pedidos está vacía. Añade productos en Ajustes.'}</p>`;return}
 let h='';for(const[k,v]of g){const n=v.filter(c=>c.pedir).length;h+=`<h4 class="cg"><span>${esc(k)}</span>${n?`<span class="cnt2">${n} para pedir</span>`:''}</h4>`;
-for(const c of v){const on=!!c.pedir,id=esc(c.id);const sub=[S.pview==='proveedor'?(c.genero||''):provName(c.prov),c.cant?'normal: '+c.cant:'',c.nota||'',on&&c.porP?'pide '+c.porP:''].filter(Boolean).join(' · ');
-h+=`<div class="ci${on?' on':''}"><button type="button" class="cib" data-a="falta" data-c="${id}" aria-pressed="${on}"><span class="box" aria-hidden="true"></span><span class="cin">${esc(c.nombre)}</span><span class="cis">${esc(sub)}</span></button>${on?`<input type="text" class="ciq" id="q-${id}" data-cq="${id}" value="${esc(c.cantP||'')}" placeholder="cantidad" aria-label="Cantidad de ${esc(c.nombre)}">`:''}</div>`}}
+for(const c of v){const on=!!c.pedir,id=esc(c.id);const sub=[S.pview==='proveedor'?(c.genero||''):provName(c.prov),c.cant?'debe haber: '+c.cant:'',on&&c.hay!=null?'había '+fmt(c.hay):'',c.nota||'',on&&c.porP?'pide '+c.porP:''].filter(Boolean).join(' · ');
+h+=`<div class="ci${on?' on':''}"><button type="button" class="cib" data-a="falta" data-c="${id}" aria-pressed="${on}"><span class="box" aria-hidden="true"></span><span class="cin">${esc(c.nombre)}</span><span class="cis">${esc(sub)}</span></button>${on?`<input type="text" class="ciq" id="q-${id}" data-cq="${id}" value="${esc(c.cantP||'')}" placeholder="cantidad" aria-label="Cantidad de ${esc(c.nombre)}">`:''}${!on&&S.cntId===c.id?cntPanel(c):''}</div>`}}
 b.innerHTML=h}
-function toggleFalta(id){if(needWho())return;const c=S.cat.find(x=>x.id===id);if(!c)return;const f=!c.pedir?{pedir:true,cantP:c.cant||'',porP:S.quien,tsP:Date.now()}:{pedir:false};Object.assign(c,f);S.db.doc('catalogo/'+id).update(f).catch(fail);render()}
+function objN(c){const v=String((c&&c.cant)||'').trim();const m=v.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);if(!m||/^en\b/i.test(m[2]))return null;return{n:+m[1].replace(',','.'),u:m[2].trim()}}
+function plu(u,n){const sg={cajas:'caja',botes:'bote',sacos:'saco',paquetes:'paquete',bolsas:'bolsa',latas:'lata',botellas:'botella',unidades:'unidad',packs:'pack'};const pl={caja:'cajas',bote:'botes',saco:'sacos',paquete:'paquetes',bolsa:'bolsas',lata:'latas',botella:'botellas',unidad:'unidades',pack:'packs'};const s=sg[u.toLowerCase()]||u;return n===1?s:(pl[s.toLowerCase()]||u)}
+function cntLbl(o,h){const f=Math.round((o.n-h)*100)/100;return f>0?'Pedir '+fmt(f)+(o.u?' '+plu(o.u,f):''):'Hay suficiente'}
+function cntPanel(c){const o=objN(c),id=esc(c.id),v=+S.cntV||0;return`<div class="cntp" role="group" aria-label="Contar ${esc(c.nombre)}"><p class="cntq">¿Cuántos hay entre nevera y almacén?</p><p class="meta" style="margin:0 0 8px">Tiene que haber ${fmt(o.n)}${o.u?' '+esc(o.u):''}</p><div class="cntr"><button type="button" class="stp" data-a="cntm" aria-label="Uno menos">−</button><input type="number" inputmode="decimal" min="0" step="1" class="cntn" value="${v}" aria-label="Cuántos hay"><button type="button" class="stp" data-a="cntp" aria-label="Uno más">+</button></div><div class="crow" style="margin-top:12px"><button class="btn sm" type="button" data-a="cntx">Cancelar</button><button class="btn sm p" type="button" data-a="cntok" data-c="${id}" style="margin-left:auto">${cntLbl(o,v)}</button></div></div>`}
+function cntOk(id){if(needWho())return;const c=S.cat.find(x=>x.id===id);const o=objN(c);if(!c||!o)return;const hay=Math.max(0,+S.cntV||0);const falta=Math.round((o.n-hay)*100)/100;S.cntId=null;if(falta<=0){toast('Hay suficiente: no hace falta pedir');rCat();return}const f={pedir:true,cantP:fmt(falta)+(o.u?' '+plu(o.u,falta):''),hay,porP:S.quien,tsP:Date.now()};Object.assign(c,f);S.db.doc('catalogo/'+id).update(f).catch(fail);render()}
+document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.classList.contains('cntn'))return;S.cntV=Math.max(0,+String(t.value).replace(',','.')||0);const c=S.cat.find(x=>x.id===S.cntId);const o=objN(c);const ok=$('[data-a="cntok"]');if(o&&ok)ok.textContent=cntLbl(o,S.cntV)});
+function toggleFalta(id){if(needWho())return;const c=S.cat.find(x=>x.id===id);if(!c)return;if(!c.pedir&&objN(c)){S.cntId=S.cntId===id?null:id;S.cntV=0;rCat();return}const f=!c.pedir?{pedir:true,cantP:c.cant||'',porP:S.quien,tsP:Date.now()}:{pedir:false};Object.assign(c,f);S.db.doc('catalogo/'+id).update(f).catch(fail);render()}
 function provDone(pid,direct){if(needWho())return;if(!direct&&S.confirm!=='prov:'+pid){S.confirm='prov:'+pid;setTimeout(()=>{if(S.confirm==='prov:'+pid){S.confirm=null;render()}},4000);render();return}S.confirm=null;
 const its=marked(pid);if(!its.length){$('#waOv').hidden=true;return}const now=Date.now();for(const c of its){c.pedir=false;S.db.doc('catalogo/'+c.id).update({pedir:false,ultimoPedido:now}).catch(fail)}
 const id=uid();S.db.doc('envios/'+id).set({id,prov:pid,provNombre:provName(pid),items:its.map(c=>({n:c.nombre,c:c.cantP||''})),por:S.quien,ts:now}).catch(fail);toast('Marcado como pedido a '+provName(pid));$('#waOv').hidden=true;render()}
@@ -652,7 +663,7 @@ function rProvEd(){if(!busy('#ncProv')){const cur=$('#ncProv').value;$('#ncProv'
 b.innerHTML=provsSorted().map(p=>{const id=esc(p.id),cf=S.confirm==='pdel:'+p.id;return`<div class="pvr" data-pr="${id}"><input type="text" id="pv-${id}-n" data-pf="nombre" value="${esc(p.nombre)}" aria-label="Nombre del proveedor"><input type="tel" id="pv-${id}-t" data-pf="telefono" value="${esc(p.telefono||'')}" placeholder="WhatsApp" aria-label="WhatsApp de ${esc(p.nombre)}"><button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="provdel">${cf?'¿Borrar?':'Borrar'}</button></div>`}).join('')||'<p class="soft">Sin proveedores.</p>'}
 function rCatEd(){$('#gens').innerHTML=[...new Set([...GEN,...S.cat.map(c=>c.genero).filter(Boolean)])].map(g=>`<option value="${esc(g)}">`).join('');if(busy('#catEd'))return;const b=$('#catEd');if(!S.got.c||!S.got.v){b.innerHTML=wait();return}
 const ids=[...provsSorted().map(p=>p.id),...[...new Set(S.cat.map(c=>c.prov))].filter(k=>!provOf(k))];
-b.innerHTML=ids.map(pid=>{const its=S.cat.filter(c=>c.prov===pid).sort(byGen);if(!its.length)return'';return`<details class="ced" data-pr="${esc(pid)}"${S.openDet.has(pid)?' open':''}><summary>${esc(provName(pid))} <span class="cnt2">${its.length}</span></summary>${its.map(c=>{const id=esc(c.id),cf=S.confirm==='cdel:'+c.id;return`<div class="ce" data-c="${id}"><input type="text" id="ce-${id}-n" data-cf="nombre" value="${esc(c.nombre)}" aria-label="Producto"><select id="ce-${id}-p" data-cf="prov" aria-label="Proveedor">${provOpts(c.prov)}</select><input type="text" id="ce-${id}-g" data-cf="genero" list="gens" value="${esc(c.genero||'')}" aria-label="Género"><input type="text" id="ce-${id}-c" data-cf="cant" value="${esc(c.cant||'')}" placeholder="cantidad" aria-label="Cantidad normal"><input type="text" id="ce-${id}-o" data-cf="nota" value="${esc(c.nota||'')}" placeholder="nota" aria-label="Nota"><button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="cdel">${cf?'¿Borrar?':'Borrar'}</button></div>`}).join('')}</details>`}).join('')||'<p class="soft">La lista está vacía.</p>'}
+b.innerHTML=ids.map(pid=>{const its=S.cat.filter(c=>c.prov===pid).sort(byGen);if(!its.length)return'';return`<details class="ced" data-pr="${esc(pid)}"${S.openDet.has(pid)?' open':''}><summary>${esc(provName(pid))} <span class="cnt2">${its.length}</span></summary>${its.map(c=>{const id=esc(c.id),cf=S.confirm==='cdel:'+c.id;return`<div class="ce" data-c="${id}"><input type="text" id="ce-${id}-n" data-cf="nombre" value="${esc(c.nombre)}" aria-label="Producto"><select id="ce-${id}-p" data-cf="prov" aria-label="Proveedor">${provOpts(c.prov)}</select><input type="text" id="ce-${id}-g" data-cf="genero" list="gens" value="${esc(c.genero||'')}" aria-label="Género"><input type="text" id="ce-${id}-c" data-cf="cant" value="${esc(c.cant||'')}" placeholder="debe haber" aria-label="Debe haber"><input type="text" id="ce-${id}-o" data-cf="nota" value="${esc(c.nota||'')}" placeholder="nota" aria-label="Nota"><button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="cdel">${cf?'¿Borrar?':'Borrar'}</button></div>`}).join('')}</details>`}).join('')||'<p class="soft">La lista está vacía.</p>'}
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30);
 function addCat(){if(!S.db||!S.got.c)return;const nombre=$('#ncNom').value.trim();if(!nombre){$('#ncNom').focus();return}const prov=$('#ncProv').value;if(!prov){toast('Elige un proveedor');return}const id=slug(prov+'-'+nombre)+'-'+uid().slice(-4);const mx=Math.max(0,...S.cat.filter(c=>c.prov===prov).map(c=>c.orden||0));
 S.db.doc('catalogo/'+id).set({id,nombre,prov,genero:$('#ncGen').value.trim()||'Otros',cant:$('#ncCant').value.trim(),nota:$('#ncNota').value.trim(),orden:mx+1}).then(()=>toast('Añadido a la lista de pedidos')).catch(fail);['#ncNom','#ncCant','#ncNota'].forEach(s=>$(s).value='')}
@@ -778,7 +789,7 @@ const w=e.target.closest('[data-w]');if(w){setWho(w.dataset.w);return}
 const lg=e.target.closest('[data-lg]');if(lg){S.lang=lg.dataset.lg;LS.set('of_lang',S.lang);drawLang();return}
 const pv=e.target.closest('[data-pv]');if(pv){S.pview=pv.dataset.pv;LS.set('of_pview',S.pview);rCat();return}
 const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-if(a==='seed'){importSeed();return}if(a==='falta'){toggleFalta(b.dataset.c);return}if(a==='wa'){openWa(b.dataset.pr);return}if(a==='cpprov'){copyProv(b.dataset.pr);return}if(a==='pedido'){provDone(b.dataset.pr);return}
+if(a==='seed'){importSeed();return}if(a==='falta'){toggleFalta(b.dataset.c);return}if(a==='cntm'||a==='cntp'){S.cntV=Math.max(0,(+S.cntV||0)+(a==='cntp'?1:-1));rCat();return}if(a==='cntx'){S.cntId=null;rCat();return}if(a==='cntok'){cntOk(b.dataset.c);return}if(a==='wa'){openWa(b.dataset.pr);return}if(a==='cpprov'){copyProv(b.dataset.pr);return}if(a==='pedido'){provDone(b.dataset.pr);return}
 if(a==='cdel'){const cid=b.closest('.ce')?.dataset.c;if(cid)twoTap('cdel:'+cid,()=>S.db.doc('catalogo/'+cid).delete().catch(fail));return}
 if(a==='provdel'){const pid=b.closest('.pvr')?.dataset.pr;if(pid)twoTap('pdel:'+pid,()=>S.db.doc('proveedores/'+pid).delete().catch(fail));return}
 if(a==='vzsave'){saveVoz();return}if(a==='vzdrop'){S.vzRes=null;rVozRes();return}if(a==='vzretry'){S.vzRes=null;interpret();return}
