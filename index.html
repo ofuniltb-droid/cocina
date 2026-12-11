@@ -361,12 +361,15 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
       </div>
       <div class="card">
         <h3 class="ct">Calendario</h3>
-        <p class="meta">Con esto la app pide los frescos solo para los días que quedan abiertos.</p>
-        <div class="chips" role="group" aria-label="Temporada"><button class="chip" type="button" data-tmp="invierno" aria-pressed="true">Invierno · jue a dom</button><button class="chip" type="button" data-tmp="verano" aria-pressed="false">Verano · lun a vie</button></div>
-        <p class="meta" id="calHoy" style="margin-top:8px"></p>
+        <p class="meta">Con esto la app pide los frescos solo para los días que quedan abiertos. Invierno: jueves a domingo. Verano: lunes a viernes.</p>
+        <p id="calHoy" style="margin:8px 0;font-weight:700"></p>
+        <h3 class="day">Temporadas y vacaciones</h3>
+        <div id="perList"></div>
+        <div class="add" style="flex-wrap:wrap"><input type="date" id="perD" aria-label="Desde"><input type="date" id="perH" aria-label="Hasta"><select id="perT" aria-label="Tipo"><option value="invierno">Invierno</option><option value="verano">Verano</option><option value="cerrado">Cerrado (vacaciones)</option></select><input type="text" id="perN" placeholder="Nota (opcional)" aria-label="Nota"><button class="btn" id="perAdd" type="button">Añadir</button></div>
         <h3 class="day">Días sueltos: festivos, vísperas, cierres</h3>
         <div id="calList"></div>
-        <div class="add"><input type="date" id="calD" aria-label="Fecha"><select id="calT" aria-label="Qué pasa ese día"><option value="abre">Abrimos</option><option value="cierra">Cerramos</option></select><button class="btn" id="calAdd" type="button">Añadir</button></div>
+        <div class="add" style="flex-wrap:wrap"><input type="date" id="calD" aria-label="Fecha"><select id="calT" aria-label="Qué pasa ese día"><option value="abre">Abrimos</option><option value="cierra">Cerramos</option></select><input type="text" id="calN" placeholder="Nota (opcional)" aria-label="Nota"><button class="btn" id="calAdd" type="button">Añadir</button></div>
+        <p class="meta" style="margin-top:10px">Fuera de las temporadas puestas se usa: <span class="chips" role="group" aria-label="Temporada por defecto" style="display:inline-flex"><button class="chip" type="button" data-tmp="invierno" aria-pressed="true">Invierno</button><button class="chip" type="button" data-tmp="verano" aria-pressed="false">Verano</button></span></p>
       </div>
       <div class="card">
         <h3 class="ct">Proveedores</h3>
@@ -582,7 +585,10 @@ b.innerHTML=h}
 function objN(c){const v=String((c&&c.cant)||'').trim();const m=v.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);if(!m||/^en\b/i.test(m[2]))return null;return{n:+m[1].replace(',','.'),u:m[2].trim()}}
 function plu(u,n){const sg={cajas:'caja',botes:'bote',sacos:'saco',paquetes:'paquete',bolsas:'bolsa',latas:'lata',botellas:'botella',unidades:'unidad',packs:'pack'};const pl={caja:'cajas',bote:'botes',saco:'sacos',paquete:'paquetes',bolsa:'bolsas',lata:'latas',botella:'botellas',unidad:'unidades',pack:'packs'};const s=sg[u.toLowerCase()]||u;return n===1?s:(pl[s.toLowerCase()]||u)}
 const TEMP={invierno:['jueves','viernes','sabado','domingo'],verano:['lunes','martes','miercoles','jueves','viernes']};
-function abre(d){const iso=isoD(d);const ov=S.cal&&S.cal.dias&&S.cal.dias[iso];if(ov==='abre')return true;if(ov==='cierra')return false;const t=(S.cal&&S.cal.temporada)||'invierno';return(TEMP[t]||TEMP.invierno).includes(DIAS[d.getDay()])}
+const dOv=iso=>{const x=S.cal&&S.cal.dias&&S.cal.dias[iso];return x?(typeof x==='string'?{t:x,n:''}:x):null};
+const perDe=iso=>((S.cal&&Array.isArray(S.cal.periodos))?S.cal.periodos:[]).filter(p=>p.desde<=iso&&iso<=p.hasta);
+function tempDe(iso){const ps=perDe(iso);const s=ps.filter(p=>p.tipo!=='cerrado').pop();return s?s.tipo:((S.cal&&S.cal.temporada)||'invierno')}
+function abre(d){const iso=isoD(d);const ov=dOv(iso);if(ov&&ov.t==='abre')return true;if(ov&&ov.t==='cierra')return false;if(perDe(iso).some(p=>p.tipo==='cerrado'))return false;const t=tempDe(iso);return(TEMP[t]||TEMP.invierno).includes(DIAS[d.getDay()])}
 function diasAbiertos(){const d=new Date();d.setHours(12,0,0,0);let i=0;while(i<8&&!abre(d)){d.setDate(d.getDate()+1);i++}const ds=[];while(ds.length<14&&abre(d)){ds.push(new Date(d));d.setDate(d.getDate()+1)}return ds}
 const dCorto=d=>DIASN[DIAS[d.getDay()]].slice(0,3).toLowerCase()+' '+d.getDate();
 function gastoD(c){const g=+String((c&&c.gastoDia)||'').replace(',','.');return g>0?g:0}
@@ -669,11 +675,19 @@ const cs=e.target.closest('[data-cs]');if(cs){coSaveBlk(cs.dataset.cs);return}
 const cd=e.target.closest('[data-cd]');if(cd){const id=cd.dataset.cd;if(S.confirm!=='cd'+id){S.confirm='cd'+id;rCoc(true);setTimeout(()=>{if(S.confirm==='cd'+id){S.confirm=null;rCoc(true)}},4000);return}S.confirm=null;coDelBlk(id);return}
 if(e.target.closest('[data-ls]')){coSaveLimp();return}});
 
-function rCal(){const t=(S.cal&&S.cal.temporada)||'invierno';document.querySelectorAll('[data-tmp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tmp===t));const ds=diasAbiertos();const hoy=new Date();hoy.setHours(12,0,0,0);$('#calHoy').textContent=(abre(hoy)?'Hoy abrís. ':'Hoy está cerrado. ')+(ds.length?'Próximos días abiertos seguidos: '+ds.map(dCorto).join(', ')+'.':'No hay días abiertos en los próximos días.');const ti=isoD(hoy);const li=Object.entries((S.cal&&S.cal.dias)||{}).filter(([k])=>k>=ti).sort(([a],[b])=>a<b?-1:1);$('#calList').innerHTML=li.length?li.map(([k,v])=>{const d=new Date(k+'T12:00:00');return`<div class="pr"><span class="pn">${DIASN[DIAS[d.getDay()]]} ${d.getDate()}/${d.getMonth()+1}</span><span class="pv">${v==='abre'?'Abrimos':'Cerramos'}</span><button type="button" class="btn sm ghost" data-cald="${k}">Quitar</button></div>`}).join(''):'<p class="soft">Ninguno.</p>'}
+function rCal(){const t=(S.cal&&S.cal.temporada)||'invierno';document.querySelectorAll('[data-tmp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tmp===t));const ds=diasAbiertos();const hoy=new Date();hoy.setHours(12,0,0,0);const ti=isoD(hoy);const TN={invierno:'Invierno',verano:'Verano',cerrado:'Cerrado'};
+const fD=k=>{const d=new Date(k+'T12:00:00');return DIASN[DIAS[d.getDay()]].slice(0,3)+' '+d.getDate()+'/'+(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
+$('#calHoy').textContent=(abre(hoy)?'Hoy abrís':'Hoy está cerrado')+' · temporada: '+TN[tempDe(ti)]+'. '+(ds.length?'Próximos días abiertos seguidos: '+ds.map(dCorto).join(', ')+'.':'');
+const ps=((S.cal&&Array.isArray(S.cal.periodos))?S.cal.periodos:[]).filter(p=>p.hasta>=ti).sort((a,b)=>a.desde<b.desde?-1:a.desde>b.desde?1:0);
+$('#perList').innerHTML=ps.length?ps.map(p=>`<div class="pr"><span class="pn">${fD(p.desde)} → ${fD(p.hasta)}${p.nota?`<br><span class="meta">${esc(p.nota)}</span>`:''}</span><span class="pv">${TN[p.tipo]||esc(p.tipo)}</span><button type="button" class="btn sm ghost" data-perd="${esc(p.id)}">Quitar</button></div>`).join(''):'<p class="soft">Ninguna.</p>';
+const li=Object.keys((S.cal&&S.cal.dias)||{}).filter(k=>k>=ti).sort();
+$('#calList').innerHTML=li.length?li.map(k=>{const o=dOv(k);return`<div class="pr"><span class="pn">${fD(k)}${o.n?`<br><span class="meta">${esc(o.n)}</span>`:''}</span><span class="pv">${o.t==='abre'?'Abrimos':'Cerramos'}</span><button type="button" class="btn sm ghost" data-cald="${k}">Quitar</button></div>`}).join(''):'<p class="soft">Ninguno.</p>'}
 document.addEventListener('click',e=>{if(!e.target.closest('#v-ajustes')||!isAdmin()||!S.db)return;const ref=S.db.doc('config/calendario');
 const tb=e.target.closest('[data-tmp]');if(tb){ref.set({temporada:tb.dataset.tmp},{merge:true}).then(()=>toast('Temporada: '+tb.dataset.tmp)).catch(fail);return}
 const cd=e.target.closest('[data-cald]');if(cd){ref.set({dias:{[cd.dataset.cald]:firebase.firestore.FieldValue.delete()}},{merge:true}).catch(fail);return}
-if(e.target.closest('#calAdd')){const v=$('#calD').value;if(!v){$('#calD').focus();return}ref.set({dias:{[v]:$('#calT').value}},{merge:true}).then(()=>{$('#calD').value='';toast('Día guardado')}).catch(fail)}});
+if(e.target.closest('#calAdd')){const v=$('#calD').value;if(!v){$('#calD').focus();return}ref.set({dias:{[v]:{t:$('#calT').value,n:$('#calN').value.trim().slice(0,80)}}},{merge:true}).then(()=>{$('#calD').value='';$('#calN').value='';toast('Día guardado')}).catch(fail);return}
+const pd=e.target.closest('[data-perd]');if(pd){const ps=((S.cal&&S.cal.periodos)||[]).filter(p=>p.id!==pd.dataset.perd);ref.set({periodos:ps},{merge:true}).catch(fail);return}
+if(e.target.closest('#perAdd')){const a=$('#perD').value,b=$('#perH').value;if(!a){$('#perD').focus();return}if(!b||b<a){$('#perH').focus();toast('Pon la fecha de fin');return}const ps=[...((S.cal&&S.cal.periodos)||[]),{id:'p'+uid(),desde:a,hasta:b,tipo:$('#perT').value,nota:$('#perN').value.trim().slice(0,80)}];ref.set({periodos:ps},{merge:true}).then(()=>{$('#perD').value='';$('#perH').value='';$('#perN').value='';toast('Guardado')}).catch(fail)}});
 function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;rCal();
 $('#pinState').textContent=S.pinH?'Hay clave puesta. Para cambiarla, escribe la nueva y toca Guardar.':'Todavía no hay clave, así que ahora mismo cualquiera puede entrar en Ajustes. Pon una.';
 if(!busy('#persList'))$('#persList').innerHTML=S.pers.length?S.pers.map((n,i)=>`<span class="pchip">${esc(n)}<button type="button" data-a="pdel" data-n="${i}" aria-label="Quitar ${esc(n)}">×</button></span>`).join(''):'<p class="soft">Añadid los nombres de quien apunta.</p>';
