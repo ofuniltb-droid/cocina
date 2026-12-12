@@ -241,6 +241,7 @@ details.done summary{font-weight:700;cursor:pointer;min-height:44px;display:flex
 .stp{width:56px;height:56px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-size:28px;font-weight:700;line-height:1}
 .cntn{width:96px!important;text-align:center;font-size:24px!important;font-weight:700}
 #catQ{margin-bottom:4px}
+.envl{list-style:none;margin:0;padding:0}.envl li{padding:10px 0;border-top:1px solid var(--rule)}.envl li:first-child{border-top:0}.envi{font-size:15px;margin-top:2px;overflow-wrap:anywhere}
 </style>
 <section id="v-pedido" hidden>
   <div class="vh"><h2 class="vt">Pedidos</h2><div class="supa"><button class="btn" id="copy" type="button">Copiar todo</button><a class="btn p" id="waAll" href="https://wa.me/" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp todo</a></div></div>
@@ -360,6 +361,14 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
         <div class="add"><input type="text" id="persIn" placeholder="Nombre" aria-label="Nuevo nombre"><button class="btn" id="persAdd" type="button">Añadir</button></div>
       </div>
       <div class="card">
+        <h3 class="ct">Avisos al móvil de los jefes</h3>
+        <p class="meta">Cuando alguien envía, copia o marca un pedido, os llega una notificación con lo que se pidió. Se usa la app gratuita <b>ntfy</b>.</p>
+        <ol class="how" style="margin:8px 0"><li>Instala <b>ntfy</b> en el móvil (Play Store o App Store).</li><li>Toca <b>+</b> y suscríbete a este tema, escrito igual:</li></ol>
+        <p id="ntfyT" style="font-weight:700;font-size:18px;overflow-wrap:anywhere;margin:4px 0 8px"></p>
+        <div class="add"><button class="btn" id="ntfyTest" type="button">Enviar aviso de prueba</button></div>
+        <p class="meta">El tema funciona como una contraseña: no lo compartáis fuera de Chopy y Marta.</p>
+      </div>
+      <div class="card">
         <h3 class="ct">Calendario</h3>
         <p class="meta">Con esto la app pide los frescos solo para los días que quedan abiertos. Invierno: jueves a domingo. Verano: lunes a viernes.</p>
         <p id="calHoy" style="margin:8px 0;font-weight:700"></p>
@@ -458,7 +467,7 @@ nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:0;le
     <label class="lbl" for="waTxt">Mensaje (se puede cambiar)</label>
     <textarea id="waTxt" rows="9"></textarea>
     <div class="crow"><button class="btn" id="waCopy" type="button">Copiar</button><a class="btn p" id="waGo" href="https://wa.me/" target="_blank" rel="noopener" style="margin-left:auto;text-decoration:none">Abrir WhatsApp</a></div>
-    <p class="meta">Se abre WhatsApp con el mensaje escrito y lo envías tú desde allí. Cuando esté enviado, toca "Ya pedido".</p>
+    <p class="meta">Se abre WhatsApp con el mensaje escrito; envíalo desde allí. Al tocar "Abrir WhatsApp" el pedido queda apuntado como enviado y les llega el aviso a los jefes.</p>
     <div class="crow"><button class="btn ghost" id="waX" type="button">Cerrar</button><button class="btn ok" id="waDone" type="button" style="margin-left:auto">Ya pedido</button></div>
   </div>
 </div>
@@ -571,6 +580,8 @@ for(const[pid,its]of bp){const cf=S.confirm==='prov:'+pid,p=provOf(pid),id=esc(p
 if(lows.length)h+=`<div class="sup"><div class="suph"><b>Stock bajo mínimo</b><span class="meta">${lows.length}</span></div><ul class="sul">${lows.map(p=>`<li>${esc(p.nombre)}<span>hay ${fmt(tot(p))}${p.unidad?' '+esc(p.unidad):''} · mín ${fmt(num(p.minimo))}</span></li>`).join('')}</ul></div>`;
 if(comp.length)h+=`<div class="sup"><div class="suph"><b>Apuntado aparte</b><span class="meta">${comp.length}</span></div>${comp.map(a=>`<div class="pr"><span class="pn">${esc(a.texto)}</span><span class="pv">${esc(a.por||'')}</span>${true?`<button type="button" class="btn sm ok" data-a="ok" data-i="${esc(a.id)}">Pedido</button>`:''}</div>`).join('')}</div>`;
 if(S.prods.length&&S.prods.every(p=>num(p.minimo)==null))h+='<p class="meta">El stock de la pizarra aún no tiene mínimos. Ponlos en Ajustes y lo que baje saldrá aquí solo.</p>';
+const lim=Date.now()-14*864e5;const ev=S.envios.filter(e=>e.ts>lim).slice(0,15);const VL={whatsapp:'por WhatsApp',manual:'marcado a mano',copiado:'copiado',"whatsapp-todo":'WhatsApp con todo'};
+h+=`</div><div class="card"><h3 class="ct">Pedidos enviados <span class="cnt2">${ev.length}</span></h3>${ev.length?'<ul class="envl">'+ev.map(e=>`<li><div><b>${esc(e.provNombre||'')}</b> <span class="meta">${esc(VL[e.via]||'marcado a mano')}</span></div><div class="meta">${esc(dayName(e.ts))} · ${hm(e.ts)} · ${esc(e.por||'Alguien')}</div><div class="envi">${(e.items||[]).map(x=>esc(x.n)+(x.c?' <b>'+esc(x.c)+'</b>':'')).join(' · ')}</div></li>`).join('')+'</ul>':'<p class="soft">Todavía no hay pedidos enviados en las dos últimas semanas.</p>'}`;
 b.innerHTML=h+'</div>';$('#waAll').href='https://wa.me/?text='+encodeURIComponent(allText())}
 function catGroups(){const q=norm(S.pq);const items=S.cat.filter(c=>!q||norm(c.nombre).includes(q)||norm(provName(c.prov)).includes(q)||norm(c.genero).includes(q));let out;
 if(S.pview==='proveedor'){const ids=[...provsSorted().map(p=>p.id),...[...new Set(items.map(c=>c.prov))].filter(k=>!provOf(k))];out=ids.map(id=>[provName(id),items.filter(c=>c.prov===id).sort(byGen)])}
@@ -601,7 +612,12 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.classList||!t.class
 function toggleFalta(id){if(needWho())return;const c=S.cat.find(x=>x.id===id);if(!c)return;if(!c.pedir&&objN(c)){S.cntId=S.cntId===id?null:id;S.cntV=dirU(objN(c))?1:0;rCat();return}const f=!c.pedir?{pedir:true,cantP:c.cant||'',porP:S.quien,tsP:Date.now()}:{pedir:false};Object.assign(c,f);S.db.doc('catalogo/'+id).update(f).catch(fail);render()}
 function provDone(pid,direct){if(needWho())return;if(!direct&&S.confirm!=='prov:'+pid){S.confirm='prov:'+pid;setTimeout(()=>{if(S.confirm==='prov:'+pid){S.confirm=null;render()}},4000);render();return}S.confirm=null;
 const its=marked(pid);if(!its.length){$('#waOv').hidden=true;return}const now=Date.now();for(const c of its){c.pedir=false;S.db.doc('catalogo/'+c.id).update({pedir:false,ultimoPedido:now}).catch(fail)}
-const id=uid();S.db.doc('envios/'+id).set({id,prov:pid,provNombre:provName(pid),items:its.map(c=>({n:c.nombre,c:c.cantP||''})),por:S.quien,ts:now}).catch(fail);toast('Marcado como pedido a '+provName(pid));$('#waOv').hidden=true;render()}
+logEnvio(pid,'manual',its,now);toast('Marcado como pedido a '+provName(pid));$('#waOv').hidden=true;render()}
+const VIA={whatsapp:'envió por WhatsApp',manual:'marcó como pedido',copiado:'copió para enviar','whatsapp-todo':'abrió WhatsApp con todo el pedido'};
+function notify(title,msg){const t=S.ntfy;if(!t)return;try{fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:t,title,message:msg,tags:['shopping_cart'],priority:4,click:location.origin+location.pathname+'#pedido'})}).catch(()=>{})}catch(e){}}
+function logEnvio(pid,via,its,now){now=now||Date.now();if(!S.db||!its.length)return;const id=uid();const name=pid==='todos'?'todos los proveedores':provName(pid);const items=its.map(c=>({n:c.nombre,c:c.cantP||''}));S.db.doc('envios/'+id).set({id,prov:pid,provNombre:name,items,por:S.quien||'',via,ts:now}).catch(fail);
+notify((via==='copiado'?'Pedido copiado · ':'Pedido enviado · ')+name,`${S.quien||'Alguien'} ${VIA[via]||via} a las ${hm(now)}\n`+items.map(x=>'- '+x.n+(x.c?': '+x.c:'')).join('\n'))}
+function waSent(){const pid=S.waProv;if(!pid)return;const its=marked(pid);const now=Date.now();if(its.length){for(const c of its){c.pedir=false;S.db.doc('catalogo/'+c.id).update({pedir:false,ultimoPedido:now}).catch(fail)}logEnvio(pid,'whatsapp',its,now);toast('Apuntado como enviado a '+provName(pid))}setTimeout(()=>{$('#waOv').hidden=true;render()},300)}
 function waPhone(t){let d=String(t||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.length===9)d='34'+d;return d}
 function waMsg(pid){return`Hola, buenas. Pedido de O Funil (Redondela):\n\n${marked(pid).map(lineOf).join('\n')}\n\nGracias. Un saludo.`}
 function updWa(){const ph=waPhone($('#waTel').value);const a=$('#waGo');a.href=`https://wa.me/${ph}?text=${encodeURIComponent($('#waTxt').value)}`;a.textContent=ph?'Abrir WhatsApp':'Abrir WhatsApp y elegir contacto'}
@@ -613,12 +629,12 @@ if(lows.length)parts.push('*STOCK BAJO MÍNIMO*\n'+lows.map(p=>`- ${p.nombre}: h
 if(comp.length)parts.push('*APUNTADO APARTE*\n'+comp.map(a=>`- ${a.texto}`).join('\n'));
 return`*Pedido O Funil · ${d}*\n\n${parts.length?parts.join('\n\n'):'Nada que pedir.'}`}
 function copyList(){copyText(allText(),$('#cpTxt'),'Lista copiada, separada por proveedor')}
-function copyProv(pid){copyText(provText(pid),$('#cpTxt'),'Copiado: '+provName(pid))}
+function copyProv(pid){copyText(provText(pid),$('#cpTxt'),'Copiado: '+provName(pid));logEnvio(pid,'copiado',marked(pid))}
 
 function feed(){const it=[];for(const m of S.movs){if(!m.ts)continue;const L=(LUG[m.lugar]||m.lugar||'').toLowerCase();let t;if(m.tipo==='conteo')t=`contó ${m.nombre} (${L}): ${fmt(m.nuevo)}${m.antes!=null?', antes '+fmt(m.antes):''}`;else t=(m.delta<0?`descontó ${fmt(-m.delta)} de ${m.nombre}`:`sumó ${fmt(m.delta)} a ${m.nombre}`)+` (${L}) · quedan ${fmt(m.nuevo)}`;it.push({ts:m.ts,por:m.por,t,k:'stock'})}
 for(const n of S.notas){if(n.ts)it.push({ts:n.ts,por:n.por,t:`dejó una nota de voz: “${n.texto}”`,k:'voz'})}
 for(const c of S.cat){if(c.pedir&&c.tsP)it.push({ts:c.tsP,por:c.porP,t:`marcó que falta ${c.nombre}${c.cantP?' ('+c.cantP+')':''} · ${provName(c.prov)}`,k:'pedido'})}
-for(const e of S.envios){if(e.ts)it.push({ts:e.ts,por:e.por,t:`marcó como pedido a ${e.provNombre||''}: ${(e.items||[]).map(x=>x.n+(x.c?' ('+x.c+')':'')).join(', ')}`,k:'pedido'})}
+for(const e of S.envios){if(e.ts)it.push({ts:e.ts,por:e.por,t:`${VIA[e.via]||'marcó como pedido'} a ${e.provNombre||''}: ${(e.items||[]).map(x=>x.n+(x.c?' ('+x.c+')':'')).join(', ')}`,k:'pedido'})}
 for(const a of S.avisos){if(a.ts)it.push({ts:a.ts,por:a.por,t:`apuntó ${(TIPOS[a.tipo]||'aviso').toLowerCase()}: “${a.texto}”`,k:'aviso',u:a.urgente});if(a.estado==='hecho'&&a.hechoTs)it.push({ts:a.hechoTs,por:a.hechoPor,t:`marcó como hecho: “${a.texto}”`,k:'aviso'})}
 return it.sort((a,b)=>b.ts-a.ts)}
 const isNew=x=>x.ts>S.seen&&x.por!==S.quien;
@@ -688,7 +704,7 @@ const cd=e.target.closest('[data-cald]');if(cd){ref.set({dias:{[cd.dataset.cald]
 if(e.target.closest('#calAdd')){const v=$('#calD').value;if(!v){$('#calD').focus();return}ref.set({dias:{[v]:{t:$('#calT').value,n:$('#calN').value.trim().slice(0,80)}}},{merge:true}).then(()=>{$('#calD').value='';$('#calN').value='';toast('Día guardado')}).catch(fail);return}
 const pd=e.target.closest('[data-perd]');if(pd){const ps=((S.cal&&S.cal.periodos)||[]).filter(p=>p.id!==pd.dataset.perd);ref.set({periodos:ps},{merge:true}).catch(fail);return}
 if(e.target.closest('#perAdd')){const a=$('#perD').value,b=$('#perH').value;if(!a){$('#perD').focus();return}if(!b||b<a){$('#perH').focus();toast('Pon la fecha de fin');return}const ps=[...((S.cal&&S.cal.periodos)||[]),{id:'p'+uid(),desde:a,hasta:b,tipo:$('#perT').value,nota:$('#perN').value.trim().slice(0,80)}];ref.set({periodos:ps},{merge:true}).then(()=>{$('#perD').value='';$('#perH').value='';$('#perN').value='';toast('Guardado')}).catch(fail)}});
-function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;rCal();
+function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;rCal();$('#ntfyT').textContent=S.ntfy||'(sin configurar)';
 $('#pinState').textContent=S.pinH?'Hay clave puesta. Para cambiarla, escribe la nueva y toca Guardar.':'Todavía no hay clave, así que ahora mismo cualquiera puede entrar en Ajustes. Pon una.';
 if(!busy('#persList'))$('#persList').innerHTML=S.pers.length?S.pers.map((n,i)=>`<span class="pchip">${esc(n)}<button type="button" data-a="pdel" data-n="${i}" aria-label="Quitar ${esc(n)}">×</button></span>`).join(''):'<p class="soft">Añadid los nombres de quien apunta.</p>';
 $('#grps').innerHTML=[...groups().keys()].map(g=>`<option value="${esc(g)}">`).join('');if(busy('#prodList'))return;if(!S.got.p){$('#prodList').innerHTML=wait();return}
@@ -815,7 +831,7 @@ sub(db.collection('catalogo'),null,s=>{S.cat=docs(s);S.got.c=true;render()});
 sub(db.collection('proveedores'),null,s=>{S.provs=docs(s);S.got.v=true;render()});
 sub(db.collection('envios').orderBy('ts','desc').limit(100),()=>db.collection('envios'),s=>{S.envios=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.e=true;render()});
 try{db.doc('config/admin').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pinH=(x&&x.pin)||null;if(S.pinH||!(s.metadata&&s.metadata.fromCache))S.pinLoaded=true;render()},()=>{})}catch(e){}
-try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
+try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
 try{db.doc('config/cocina').onSnapshot(s=>{S.coc=s.exists?s.data():null;S.got.co=true;render()},()=>{S.got.co=true;render()})}catch(e){}
 try{db.doc('config/calendario').onSnapshot(s=>{S.cal=s.exists?s.data():null;render()},()=>{})}catch(e){}}
 
@@ -846,7 +862,10 @@ const f=ds.f;const pid=e.target.closest('.pe')?.dataset.p;if(!f||!pid)return;let
 document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.classList.contains('done'))S.doneOpen=t.open;else if(t.classList.contains('ced')){const pid=t.dataset.pr;if(t.open)S.openDet.add(pid);else S.openDet.delete(pid)}},true);
 $('#catQ').addEventListener('input',e=>{S.pq=e.target.value;rCat()});
 $('#waTxt').addEventListener('input',updWa);$('#waTel').addEventListener('input',updWa);
-$('#waCopy').addEventListener('click',()=>copyText($('#waTxt').value,null));
+$('#waCopy').addEventListener('click',()=>{copyText($('#waTxt').value,null);if(S.waProv)logEnvio(S.waProv,'copiado',marked(S.waProv))});
+$('#waGo').addEventListener('click',waSent);
+$('#ntfyTest').addEventListener('click',()=>{if(!S.ntfy){toast('Falta el tema de avisos');return}notify('Prueba de O Funil Cocina','Si ves esto, los avisos de pedidos te llegarán a este móvil.');toast('Aviso de prueba enviado')});
+$('#waAll').addEventListener('click',()=>{const its=marked();if(its.length)logEnvio('todos','whatsapp-todo',its)});
 $('#waX').addEventListener('click',()=>{$('#waOv').hidden=true});
 $('#waDone').addEventListener('click',()=>provDone(S.waProv,true));
 $('#waTelSave').addEventListener('click',()=>{if(!isAdmin())return;const p=provOf(S.waProv);if(!p||!S.db)return;const t=$('#waTel').value.trim();S.db.doc('proveedores/'+p.id).update({telefono:t}).then(()=>toast('WhatsApp guardado')).catch(fail)});
