@@ -50,6 +50,8 @@ main{max-width:1100px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-ri
 .vh{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:4px 0 12px}
 .vt{font:700 clamp(30px,5vw,40px)/1.05 Kalam,cursive;margin:0;letter-spacing:-.02em}
 .note{background:var(--pur2);border-radius:10px;padding:12px 14px;margin:0 0 12px}
+.impb{height:44px;flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;border-radius:22px;border:0;background:#e5484d;color:#fff;font-weight:700;font-size:15px}.impb span{width:24px;height:24px;border-radius:50%;background:#fff;color:#e5484d;display:grid;place-items:center;font:900 17px/1 'Atkinson Hyperlegible',sans-serif}@media(max-width:420px){.impb b{display:none}.impb{padding:0 10px}}
+.imp{border:2px solid var(--red);background:var(--red2)}.imp .ct{color:var(--red)}.btn.imp1{background:#e5484d;border-color:#e5484d;color:#fff}.impw{display:grid;gap:10px;margin:12px 0}.impw a{text-decoration:none;min-height:56px;font-size:18px}.impw a.sent{border-color:var(--ok);color:var(--ok);background:var(--ok2)}.impm{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:15px;margin:8px 0}
 .gear{width:44px;height:44px;flex:none;display:grid;place-items:center;color:#f4f2f7;border:1.5px solid rgba(255,255,255,.4);border-radius:50%}
 .gear svg{width:22px;height:22px}
 .gear.on{border-color:#c48cff;background:rgba(196,140,255,.22)}
@@ -62,6 +64,7 @@ main{max-width:1100px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-ri
   <h1 class="brand">O Funil<span>cocina</span></h1>
   <span class="dot" id="dot" title="Conexión"></span>
   <button class="who" id="who" type="button">¿Quién eres?</button>
+  <button class="impb" id="impBtn" type="button" aria-label="Aviso importante a los jefes por WhatsApp"><span aria-hidden="true">!</span><b>Aviso</b></button>
   <a class="gear" href="#ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></a>
 </header>
 
@@ -174,6 +177,8 @@ textarea{resize:vertical;min-height:96px}
 .tgs{display:flex;gap:6px;flex-wrap:wrap}
 .tg{font-weight:700;font-size:12px;border-radius:4px;padding:2px 8px;background:var(--pur2);color:var(--pur)}
 .tg.t-averia,.tg.t-incidencia{background:var(--frame);color:var(--ink)}
+.tg.t-importante{background:#e5484d;color:#fff}
+.av.importante{border-left:5px solid #e5484d;padding-left:10px}
 .tg.u{background:var(--red2);color:var(--red)}
 .tx{font-size:18px;margin:6px 0 2px;overflow-wrap:anywhere}
 .av.done .tx{text-decoration:line-through;color:var(--soft)}
@@ -184,6 +189,7 @@ details.done summary{font-weight:700;cursor:pointer;min-height:44px;display:flex
 </style>
 <section id="v-avisos" hidden>
   <div class="vh"><h2 class="vt">Avisos</h2><span class="meta">Compras, tareas, averías e incidencias</span></div>
+  <div class="card imp" style="margin-bottom:16px"><h3 class="ct">¿Algo grave que no puede esperar?</h3><p class="meta">Una avería, que se acabó algo importante, un problema serio. Les llega a Marta y a Chopy por WhatsApp.</p><button class="btn imp1 wide" type="button" data-imp="1" style="margin-top:10px">Aviso importante</button></div>
   <div class="two">
     <div class="card">
       <h3 class="ct">Apuntar aviso</h3>
@@ -370,6 +376,12 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
         <div class="add"><select id="pdSel" aria-label="Producto para añadir"></select><button class="btn" id="pdAdd" type="button">Añadir</button></div>
       </div>
       <div class="card">
+        <h3 class="ct">Avisos importantes por WhatsApp</h3>
+        <p class="meta">A quién le llega el botón rojo "Aviso importante".</p>
+        <div id="jwList" style="display:grid;gap:8px;margin:8px 0"></div>
+        <div class="add"><button class="btn" id="jwSave" type="button">Guardar teléfonos</button></div>
+      </div>
+      <div class="card">
         <h3 class="ct">Avisos al móvil de los jefes</h3>
         <p class="meta">Cuando alguien envía, copia o marca un pedido, os llega una notificación con lo que se pidió. Se usa la app gratuita <b>ntfy</b>.</p>
         <ol class="how" style="margin:8px 0"><li>Instala <b>ntfy</b> en el móvil (Play Store o App Store).</li><li>Toca <b>+</b> y suscríbete a este tema, escrito igual:</li></ol>
@@ -451,7 +463,7 @@ nav.tabs svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:#fff}
 nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:#c48cff}
 .bd{position:absolute;top:5px;left:calc(50% + 8px);min-width:20px;height:20px;border-radius:10px;padding:0 6px;background:#e5384a;color:#fff;font-size:12px;line-height:20px;text-align:center}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;background:var(--ink);color:var(--bg);font-weight:700;padding:12px 18px;border-radius:10px;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;background:var(--ink);color:var(--bg);font-weight:700;padding:12px 18px;border-radius:10px;max-width:calc(100% - 32px)}.ov~.toast,.toast{z-index:20}
 .ov{position:fixed;inset:0;z-index:10;background:rgba(10,8,14,.55);display:grid;place-items:center;padding:16px}
 .sheet{background:var(--panel);border-radius:14px;padding:20px;width:min(480px,100%);max-height:90vh;overflow:auto}
 .whol{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:14px 0}
@@ -468,6 +480,23 @@ nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:0;le
 </nav>
 
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="ov" id="impOv" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="impT">
+    <h2 class="ct" id="impT" style="color:var(--red)">Aviso importante</h2>
+    <div id="impS1">
+      <p class="meta">Para lo que no puede esperar: una avería (freidora, lavaplatos, cámara…), que se acabó algo importante o un problema serio. Les llega a Marta y a Chopy por WhatsApp.</p>
+      <label class="lbl" for="impTxt" style="margin-top:10px">¿Qué pasa?</label>
+      <textarea id="impTxt" rows="4" placeholder="Por ejemplo: no funciona el lavaplatos"></textarea>
+      <div class="crow"><button class="btn ghost" id="impX" type="button">Cancelar</button><button class="btn imp1" id="impNext" type="button" style="margin-left:auto">Siguiente</button></div>
+    </div>
+    <div id="impS2" hidden>
+      <p class="meta">Toca cada botón: se abre WhatsApp con el mensaje escrito. Dale a <b>Enviar</b> allí y vuelve aquí para el siguiente.</p>
+      <div class="impm" id="impMsg"></div>
+      <div class="impw" id="impWa"></div>
+      <div class="crow"><button class="btn p" id="impOk" type="button" style="margin-left:auto">Hecho</button></div>
+    </div>
+  </div>
+</div>
 <div class="ov" id="waOv" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="waT">
     <h2 class="ct" id="waT">Pedido</h2>
@@ -510,7 +539,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const LUG={nevera:'Fresco',congelador:'Congelador'};
-const TIPOS={compra:'Compra',tarea:'Tarea',averia:'Avería',incidencia:'Incidencia'};
+const TIPOS={compra:'Compra',tarea:'Tarea',averia:'Avería',incidencia:'Incidencia',importante:'Aviso importante'};
 const VIEWS=['stock','cocina','voz','avisos','pedido','novedades','ajustes'];
 const S={db:null,prods:[],avisos:[],movs:[],notas:[],pers:[],cfgV:false,got:{},msg:'',quien:LS.get('of_quien',''),seen:LS.get('of_seen',0),tipo:'compra',filtro:'todo',edit:null,confirm:null,doneOpen:false,prev:null,dict:null,noDict:false,listen:false,dstate:'idle',target:'av',lang:LS.get('of_lang','es'),sample:null,vzBusy:false,vzRes:null,cat:[],provs:[],envios:[],pview:LS.get('of_pview','genero'),pq:'',waProv:null,openDet:new Set()};
 const GEN=['Quesos','Carnes y embutidos','Panes','Frutas y verduras','Hierbas y especias','Lácteos y huevos','Salsas','Conservas y snacks','Aceites y básicos','Congelados y precocinados','Bebidas','Aguas y refrescos','Cervezas y sidra','Vinos','Licores y destilados','Material de barra','Limpieza','Papel y consumibles','Packaging'];
@@ -569,10 +598,19 @@ function flushMovs(){for(const key of Object.keys(mb))sendMov(key)}
 function commitCount(inp,cancel){if(!S.edit)return;const[pid,k]=S.edit.split('|');S.edit=null;const raw=inp.value;inp.blur();const p=S.prods.find(x=>x.id===pid);
 if(p&&!cancel){const cur=val(p,k);const v=num(raw);const nv=v==null?null:Math.max(0,v);if(nv!==cur){setOver(pid,k,nv);writeProd(pid,{[k]:nv,ts:Date.now(),por:S.quien});const id=uid();S.db.doc('movimientos/'+id).set({id,tipo:'conteo',pid,nombre:p.nombre,lugar:k,antes:cur,nuevo:nv,por:S.quien,ts:Date.now()}).catch(fail)}}render()}
 
-function avItem(a){const d=a.estado==='hecho',cf=S.confirm===a.id,id=esc(a.id);return`<div class="av${d?' done':''}"><div><div class="tgs"><span class="tg t-${esc(a.tipo)}">${esc(TIPOS[a.tipo]||a.tipo)}</span>${a.urgente&&!d?'<span class="tg u">Urgente</span>':''}</div><p class="tx">${esc(a.texto)}</p><div class="meta">${esc(a.por||'')} · ${esc(rel(a.ts))}${d?` · hecho por ${esc(a.hechoPor||'')} ${esc(rel(a.hechoTs))}`:''}</div></div>
-<div class="acts">${d?`<button type="button" class="btn sm" data-a="re" data-i="${id}">Reabrir</button>`:`<button type="button" class="btn sm ok" data-a="ok" data-i="${id}">Hecho</button>`}${isAdmin()?`<button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="del" data-i="${id}">${cf?'¿Borrar?':'Borrar'}</button>`:''}</div></div>`}
+const jwList=()=>(S.jw||[]).filter(j=>j&&j.n&&waPhone(j.t));
+function impMsg(a){return`⚠️ *AVISO IMPORTANTE · O FUNIL COCINA*\n\n${a.texto}\n\n— ${a.por||'Cocina'} · ${dayName(a.ts).replace(/^./,m=>m.toLowerCase())} a las ${hm(a.ts)}`}
+function impOpen(){S.imp=null;$('#impTxt').value='';$('#impS1').hidden=false;$('#impS2').hidden=true;$('#impOv').hidden=false;setTimeout(()=>$('#impTxt').focus(),50)}
+function impStep2(id){S.imp=id;$('#impS1').hidden=true;$('#impS2').hidden=false;$('#impOv').hidden=false;impR2()}
+function impR2(){const a=S.avisos.find(x=>x.id===S.imp)||S.impDraft;if(!a)return;$('#impMsg').textContent=impMsg(a);const L=jwList();
+$('#impWa').innerHTML=L.length?L.map(j=>{const ok=a.wa&&a.wa[j.n];return`<a class="btn ${ok?'sent':'imp1'}" data-impwa="${esc(j.n)}" href="https://wa.me/${waPhone(j.t)}?text=${encodeURIComponent(impMsg(a))}" target="_blank" rel="noopener">${ok?'✓ Enviado a '+esc(j.n)+' · abrir otra vez':'WhatsApp a '+esc(j.n)}</a>`}).join(''):'<p class="note">Faltan los teléfonos de los jefes. Se ponen en Ajustes.</p>'}
+function impSave(){if(needWho())return;const t=$('#impTxt').value.trim();if(!t){$('#impTxt').focus();toast('Escribe qué pasa');return}const id=uid(),now=Date.now();const a={id,tipo:'importante',texto:t.slice(0,600),urgente:true,por:S.quien,ts:now,estado:'abierto',wa:{}};S.impDraft=a;
+S.db.doc('avisos/'+id).set(a).catch(fail);notify('⚠️ Aviso importante · O Funil',`${t.slice(0,300)}\n— ${S.quien}`,{priority:5,tags:['rotating_light'],v:'avisos'});impStep2(id)}
+function impRow(j,i){return`<div class="add"><input type="text" data-jwn="${i}" value="${esc(j.n||'')}" placeholder="Nombre" aria-label="Nombre" style="max-width:130px"><input type="tel" data-jwt="${i}" value="${esc(j.t||'')}" placeholder="Teléfono" aria-label="Teléfono de ${esc(j.n||'')}"></div>`}
+function avItem(a){const d=a.estado==='hecho',cf=S.confirm===a.id,id=esc(a.id),im=a.tipo==='importante';return`<div class="av${d?' done':''}${im?' importante':''}"><div><div class="tgs"><span class="tg t-${esc(a.tipo)}">${esc(TIPOS[a.tipo]||a.tipo)}</span>${a.urgente&&!d&&!im?'<span class="tg u">Urgente</span>':''}</div><p class="tx">${esc(a.texto)}</p><div class="meta">${esc(a.por||'')} · ${esc(rel(a.ts))}${d?` · hecho por ${esc(a.hechoPor||'')} ${esc(rel(a.hechoTs))}`:''}</div>${im?`<div class="meta">WhatsApp: ${jwList().map(j=>esc(j.n)+(a.wa&&a.wa[j.n]?' ✓':' sin enviar')).join(' · ')||'sin teléfonos'}</div>`:''}</div>
+<div class="acts">${im&&!d?`<button type="button" class="btn sm" data-impre="${id}">WhatsApp</button>`:''}${d?`<button type="button" class="btn sm" data-a="re" data-i="${id}">Reabrir</button>`:`<button type="button" class="btn sm ok" data-a="ok" data-i="${id}">Hecho</button>`}${isAdmin()?`<button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="del" data-i="${id}">${cf?'¿Borrar?':'Borrar'}</button>`:''}</div></div>`}
 function rAvisos(){const b=$('#avisosBody');if(!S.got.a){b.innerHTML=wait();return}
-const open=S.avisos.filter(a=>a.estado!=='hecho').sort((a,b)=>((b.urgente?1:0)-(a.urgente?1:0))||(b.ts-a.ts));const done=S.avisos.filter(a=>a.estado==='hecho').sort((a,b)=>(b.hechoTs||0)-(a.hechoTs||0)).slice(0,30);
+const open=S.avisos.filter(a=>a.estado!=='hecho').sort((a,b)=>((b.tipo==='importante'?1:0)-(a.tipo==='importante'?1:0))||((b.urgente?1:0)-(a.urgente?1:0))||(b.ts-a.ts));const done=S.avisos.filter(a=>a.estado==='hecho').sort((a,b)=>(b.hechoTs||0)-(a.hechoTs||0)).slice(0,30);
 b.innerHTML=`<h3 class="ct">Pendientes <span class="cnt2">${open.length}</span></h3>${open.length?open.map(avItem).join(''):'<p class="soft">Nada pendiente.</p>'}${done.length?`<details class="done"${S.doneOpen?' open':''}><summary>Hechos recientes (${done.length})</summary>${done.map(avItem).join('')}</details>`:''}`}
 function addAviso(){if(needWho())return;const t=$('#avTxt').value.trim();if(!t){$('#avTxt').focus();toast('Escribe o dicta qué pasa');return}const id=uid();
 S.db.doc('avisos/'+id).set({id,tipo:S.tipo,texto:t.slice(0,600),urgente:$('#avUrg').checked,por:S.quien,ts:Date.now(),estado:'abierto'}).then(()=>toast('Aviso apuntado')).catch(fail);$('#avTxt').value='';$('#avUrg').checked=false;LS.set('of_draft','')}
@@ -630,7 +668,7 @@ function provDone(pid,direct){if(needWho())return;if(!direct&&S.confirm!=='prov:
 const its=marked(pid);if(!its.length){$('#waOv').hidden=true;return}const now=Date.now();for(const c of its){c.pedir=false;S.db.doc('catalogo/'+c.id).update({pedir:false,ultimoPedido:now}).catch(fail)}
 logEnvio(pid,'manual',its,now);toast('Marcado como pedido a '+provName(pid));$('#waOv').hidden=true;render()}
 const VIA={whatsapp:'envió por WhatsApp',manual:'marcó como pedido',copiado:'copió para enviar','whatsapp-todo':'abrió WhatsApp con todo el pedido'};
-function notify(title,msg){const t=S.ntfy;if(!t)return;try{fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:t,title,message:msg,tags:['shopping_cart'],priority:4,click:location.origin+location.pathname+'#pedido'})}).catch(()=>{})}catch(e){}}
+function notify(title,msg,o){const t=S.ntfy;if(!t)return;o=o||{};try{fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:t,title,message:msg,tags:o.tags||['shopping_cart'],priority:o.priority||4,click:location.origin+location.pathname+'#'+(o.v||'pedido')})}).catch(()=>{})}catch(e){}}
 function logEnvio(pid,via,its,now){now=now||Date.now();if(!S.db||!its.length)return;const id=uid();const name=pid==='todos'?'todos los proveedores':provName(pid);const items=its.map(c=>({n:c.nombre,c:c.cantP||''}));S.db.doc('envios/'+id).set({id,prov:pid,provNombre:name,items,por:S.quien||'',via,ts:now}).catch(fail);
 notify((via==='copiado'?'Pedido copiado · ':'Pedido enviado · ')+name,`${S.quien||'Alguien'} ${VIA[via]||via} a las ${hm(now)}\n`+items.map(x=>'- '+x.n+(x.c?': '+x.c:'')).join('\n'))}
 function waSent(){const pid=S.waProv;if(!pid)return;const its=marked(pid);const now=Date.now();if(its.length){for(const c of its){c.pedir=false;S.db.doc('catalogo/'+c.id).update({pedir:false,ultimoPedido:now}).catch(fail)}logEnvio(pid,'whatsapp',its,now);toast('Apuntado como enviado a '+provName(pid))}setTimeout(()=>{$('#waOv').hidden=true;render()},300)}
@@ -731,7 +769,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
 document.addEventListener('click',e=>{if(!e.target.closest('#v-ajustes')||!isAdmin()||!S.db)return;
 if(e.target.closest('#pdAdd')){const id=$('#pdSel').value;if(!id)return;S.db.doc('catalogo/'+id).set({porDia:{invierno:{},verano:{}}},{merge:true}).then(()=>toast('Añadido: ponle las cantidades de cada día')).catch(fail);return}
 const q=e.target.closest('[data-pdq]');if(q){const id=q.dataset.pdq;if(S.confirm!=='pdq'+id){S.confirm='pdq'+id;rPD();setTimeout(()=>{if(S.confirm==='pdq'+id){S.confirm=null;rPD()}},4000);return}S.confirm=null;S.db.doc('catalogo/'+id).set({porDia:firebase.firestore.FieldValue.delete()},{merge:true}).catch(fail)}});
-function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;rCal();rPD();$('#ntfyT').textContent=S.ntfy||'(sin configurar)';
+function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;rCal();rPD();if(!busy('#jwList')){const J=(S.jw||[]).slice();while(J.length<2)J.push({n:'',t:''});$('#jwList').innerHTML=J.map(impRow).join('')}$('#ntfyT').textContent=S.ntfy||'(sin configurar)';
 $('#pinState').textContent=S.pinH?'Hay clave puesta. Para cambiarla, escribe la nueva y toca Guardar.':'Todavía no hay clave, así que ahora mismo cualquiera puede entrar en Ajustes. Pon una.';
 if(!busy('#persList'))$('#persList').innerHTML=S.pers.length?S.pers.map((n,i)=>`<span class="pchip">${esc(n)}<button type="button" data-a="pdel" data-n="${i}" aria-label="Quitar ${esc(n)}">×</button></span>`).join(''):'<p class="soft">Añadid los nombres de quien apunta.</p>';
 $('#grps').innerHTML=[...groups().keys()].map(g=>`<option value="${esc(g)}">`).join('');if(busy('#prodList'))return;if(!S.got.p){$('#prodList').innerHTML=wait();return}
@@ -858,7 +896,7 @@ sub(db.collection('catalogo'),null,s=>{S.cat=docs(s);S.got.c=true;render()});
 sub(db.collection('proveedores'),null,s=>{S.provs=docs(s);S.got.v=true;render()});
 sub(db.collection('envios').orderBy('ts','desc').limit(100),()=>db.collection('envios'),s=>{S.envios=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.e=true;render()});
 try{db.doc('config/admin').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pinH=(x&&x.pin)||null;if(S.pinH||!(s.metadata&&s.metadata.fromCache))S.pinLoaded=true;render()},()=>{})}catch(e){}
-try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
+try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
 try{db.doc('config/cocina').onSnapshot(s=>{S.coc=s.exists?s.data():null;S.got.co=true;render()},()=>{S.got.co=true;render()})}catch(e){}
 try{db.doc('config/calendario').onSnapshot(s=>{S.cal=s.exists?s.data():null;render()},()=>{})}catch(e){}}
 
@@ -891,6 +929,12 @@ $('#catQ').addEventListener('input',e=>{S.pq=e.target.value;rCat()});
 $('#waTxt').addEventListener('input',updWa);$('#waTel').addEventListener('input',updWa);
 $('#waCopy').addEventListener('click',()=>{copyText($('#waTxt').value,null);if(S.waProv)logEnvio(S.waProv,'copiado',marked(S.waProv))});
 $('#waGo').addEventListener('click',waSent);
+document.addEventListener('click',e=>{if(e.target.closest('#impBtn,[data-imp]')){impOpen();return}const r=e.target.closest('[data-impre]');if(r){impStep2(r.dataset.impre);return}
+const w=e.target.closest('[data-impwa]');if(w&&S.imp){const n=w.dataset.impwa;const a=S.avisos.find(x=>x.id===S.imp)||S.impDraft;if(a){a.wa=Object.assign({},a.wa,{[n]:Date.now()});S.db.doc('avisos/'+S.imp).set({wa:{[n]:Date.now()},waPor:S.quien||''},{merge:true}).catch(fail);setTimeout(impR2,300)}}});
+$('#impX').addEventListener('click',()=>{$('#impOv').hidden=true});
+$('#impNext').addEventListener('click',impSave);
+$('#impOk').addEventListener('click',()=>{const a=S.avisos.find(x=>x.id===S.imp)||S.impDraft;const L=jwList();if(a&&L.length&&!L.every(j=>a.wa&&a.wa[j.n])&&S.confirm!=='impok'){S.confirm='impok';toast('Falta enviarlo a alguien. Toca otra vez Hecho para cerrar igual.');setTimeout(()=>{if(S.confirm==='impok')S.confirm=null},4000);return}S.confirm=null;$('#impOv').hidden=true;S.imp=null;S.impDraft=null;location.hash='avisos'});
+$('#jwSave').addEventListener('click',()=>{if(!isAdmin()||!S.db)return;const J=[...document.querySelectorAll('#jwList [data-jwn]')].map(x=>({n:x.value.trim(),t:($(`#jwList [data-jwt="${x.dataset.jwn}"]`).value||'').trim()})).filter(j=>j.n||j.t);S.db.doc('config/general').set({jefesWa:J},{merge:true}).then(()=>toast('Teléfonos guardados')).catch(fail)});
 $('#ntfyTest').addEventListener('click',()=>{if(!S.ntfy){toast('Falta el tema de avisos');return}notify('Prueba de O Funil Cocina','Si ves esto, los avisos de pedidos te llegarán a este móvil.');toast('Aviso de prueba enviado')});
 $('#waAll').addEventListener('click',()=>{const its=marked();if(its.length)logEnvio('todos','whatsapp-todo',its)});
 $('#waX').addEventListener('click',()=>{$('#waOv').hidden=true});
