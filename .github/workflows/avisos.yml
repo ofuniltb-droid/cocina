@@ -3,6 +3,7 @@ name: Avisos al móvil (ntfy)
 on:
   schedule:
     - cron: "*/5 * * * *"
+    - cron: "17 4 1,11,21 * *"
   workflow_dispatch:
 
 concurrency:
@@ -11,6 +12,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   enviar:
@@ -20,3 +22,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Mandar avisos pendientes
         run: python3 relay/avisos.py
+      - name: Mantener el mensajero activo (GitHub lo para tras 60 días sin cambios)
+        if: github.event.schedule == '17 4 1,11,21 * *' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sS -X PUT -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/avisos.yml/enable" -w "enable: %{http_code}\n"
