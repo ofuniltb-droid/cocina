@@ -41,7 +41,7 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 
 <style>
 .top{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--sa),var(--sb));color:#f4f2f7;display:flex;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
-.brand{font:700 26px/1.05 Kalam,cursive;margin:0;flex:1;letter-spacing:-.01em}
+.brand{font:700 26px/1.05 Kalam,cursive;margin:0;flex:1;letter-spacing:-.01em;white-space:nowrap;min-width:0}
 .brand span{font:400 15px 'Atkinson Hyperlegible',sans-serif;opacity:.75;margin-left:6px}
 .dot{width:10px;height:10px;border-radius:50%;background:#8a8693;flex:none}
 .dot.on{background:#4fd18b}.dot.off{background:#ff6b7d}
@@ -178,6 +178,9 @@ textarea{resize:vertical;min-height:96px}
 .tg{font-weight:700;font-size:12px;border-radius:4px;padding:2px 8px;background:var(--pur2);color:var(--pur)}
 .tg.t-averia,.tg.t-incidencia{background:var(--frame);color:var(--ink)}
 .tg.t-importante{background:#e5484d;color:#fff}
+.fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fotos:empty{display:none}.fth{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1.5px solid var(--rule);background:var(--bg);padding:0}.fth img{width:100%;height:100%;object-fit:cover;display:block}.fth .fx{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-weight:700;line-height:26px;padding:0}
+.eqk{margin:10px 0 0;align-items:flex-start}.eqk input{margin-top:2px;accent-color:var(--pur)}.eqk .meta{font-weight:400}
+.fov .fbox{background:var(--panel);border-radius:12px;padding:10px;max-width:min(96vw,900px);max-height:94vh;display:grid;gap:8px;justify-items:center}.fov img{max-width:100%;max-height:80vh;border-radius:8px;object-fit:contain}.tg.eq{background:var(--ok2);color:var(--ok)}
 .av.importante{border-left:5px solid #e5484d;padding-left:10px}
 .tg.u{background:var(--red2);color:var(--red)}
 .tx{font-size:18px;margin:6px 0 2px;overflow-wrap:anywhere}
@@ -206,6 +209,9 @@ details.done summary{font-weight:700;cursor:pointer;min-height:44px;display:flex
         <label class="chk"><input type="checkbox" id="avUrg"> Urgente</label>
         <button class="btn mic" id="mic" type="button" hidden aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micT">Dictar</span></button>
       </div>
+      <div class="fotos" id="avFotos"></div>
+      <label class="btn sm" style="margin-top:8px;cursor:pointer"><input type="file" id="avFile" accept="image/*" multiple hidden>Añadir fotos</label>
+      <label class="chk eqk"><input type="checkbox" id="avEq"> <span>Avisar al equipo en su móvil<br><span class="meta" id="avEqT"></span></span></label>
       <button class="btn p wide" id="avAdd" type="button">Apuntar</button>
     </div>
     <div id="avisosBody"><p class="soft">Cargando…</p></div>
@@ -377,6 +383,14 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
         <div class="add"><select id="pdSel" aria-label="Producto para añadir"></select><button class="btn" id="pdAdd" type="button">Añadir</button></div>
       </div>
       <div class="card">
+        <h3 class="ct">Avisos al móvil del equipo</h3>
+        <p class="meta">Cuando apuntáis un aviso con "Avisar al equipo en su móvil", les llega al empezar el siguiente turno. Si ya están trabajando, les llega en ese momento.</p>
+        <ol class="how" style="margin:8px 0"><li>Cada cocinero instala <b>ntfy</b> en su móvil (Play Store o App Store).</li><li>Toca <b>+</b> y se suscribe a este tema, escrito igual:</li></ol>
+        <p id="eqT" style="font-weight:700;font-size:18px;overflow-wrap:anywhere;margin:4px 0 8px"></p>
+        <div class="add" style="align-items:center"><label class="lbl" for="horaE" style="margin:0">Hora de entrada</label><input type="time" id="horaE" style="max-width:140px"><button class="btn" id="eqTest" type="button">Enviar prueba</button></div>
+        <p class="meta">Si nadie abre la app ese día, el aviso sale en cuanto alguien la abra (la tablet o cualquier móvil).</p>
+      </div>
+      <div class="card">
         <h3 class="ct">Avisos importantes por WhatsApp</h3>
         <p class="meta">A quién le llega el botón rojo "Aviso importante".</p>
         <div id="jwList" style="display:grid;gap:8px;margin:8px 0"></div>
@@ -481,6 +495,7 @@ nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:0;le
 </nav>
 
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="ov fov" id="fotoOv" hidden><div class="fbox" role="dialog" aria-modal="true" aria-label="Foto del aviso"><img id="fotoImg" alt="Foto del aviso"><p class="meta" id="fotoMsg"></p><button class="btn" id="fotoX" type="button">Cerrar</button></div></div>
 <div class="ov" id="impOv" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="impT">
     <h2 class="ct" id="impT" style="color:var(--red)">Aviso importante</h2>
@@ -542,7 +557,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const LUG={nevera:'Fresco',congelador:'Congelador'};
 const TIPOS={compra:'Compra',tarea:'Tarea',averia:'Avería',incidencia:'Incidencia',importante:'Aviso importante'};
 const VIEWS=['stock','cocina','voz','avisos','pedido','novedades','ajustes'];
-const S={db:null,prods:[],avisos:[],movs:[],notas:[],pers:[],cfgV:false,got:{},msg:'',quien:LS.get('of_quien',''),seen:LS.get('of_seen',0),tipo:'compra',filtro:'todo',edit:null,confirm:null,doneOpen:false,prev:null,dict:null,noDict:false,listen:false,dstate:'idle',target:'av',lang:LS.get('of_lang','es'),sample:null,vzBusy:false,vzRes:null,cat:[],provs:[],envios:[],pview:LS.get('of_pview','genero'),pq:'',waProv:null,openDet:new Set()};
+const S={db:null,prods:[],avisos:[],movs:[],notas:[],pers:[],cfgV:false,got:{},msg:'',quien:LS.get('of_quien',''),seen:LS.get('of_seen',0),tipo:'compra',filtro:'todo',edit:null,confirm:null,doneOpen:false,prev:null,dict:null,noDict:false,listen:false,dstate:'idle',target:'av',lang:LS.get('of_lang','es'),sample:null,vzBusy:false,vzRes:null,cat:[],provs:[],envios:[],pview:LS.get('of_pview','genero'),pq:'',waProv:null,openDet:new Set(),nf:[],fBusy:false};
 const GEN=['Quesos','Carnes y embutidos','Panes','Frutas y verduras','Hierbas y especias','Lácteos y huevos','Salsas','Conservas y snacks','Aceites y básicos','Congelados y precocinados','Bebidas','Aguas y refrescos','Cervezas y sidra','Vinos','Licores y destilados','Material de barra','Limpieza','Papel y consumibles','Packaging'];
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const provOf=id=>S.provs.find(p=>p.id===id);
@@ -609,14 +624,34 @@ $('#impWa').innerHTML=L.length?L.map(j=>{const ok=a.wa&&a.wa[j.n];return`<a clas
 function impSave(){if(needWho())return;const t=$('#impTxt').value.trim();if(!t){$('#impTxt').focus();toast('Escribe qué pasa');return}const id=uid(),now=Date.now();const a={id,tipo:'importante',texto:t.slice(0,600),urgente:true,por:S.quien,ts:now,estado:'abierto',wa:{}};S.impDraft=a;
 S.db.doc('avisos/'+id).set(a).catch(fail);notify('⚠️ Aviso importante · O Funil',`${t.slice(0,300)}\n— ${S.quien}`,{priority:5,tags:['rotating_light'],v:'avisos'});impStep2(id)}
 function impRow(j,i){return`<div class="add"><input type="text" data-jwn="${i}" value="${esc(j.n||'')}" placeholder="Nombre" aria-label="Nombre" style="max-width:130px"><input type="tel" data-jwt="${i}" value="${esc(j.t||'')}" placeholder="Teléfono" aria-label="Teléfono de ${esc(j.n||'')}"></div>`}
-function avItem(a){const d=a.estado==='hecho',cf=S.confirm===a.id,id=esc(a.id),im=a.tipo==='importante';return`<div class="av${d?' done':''}${im?' importante':''}"><div><div class="tgs"><span class="tg t-${esc(a.tipo)}">${esc(TIPOS[a.tipo]||a.tipo)}</span>${a.urgente&&!d&&!im?'<span class="tg u">Urgente</span>':''}</div><p class="tx">${esc(a.texto)}</p><div class="meta">${esc(a.por||'')} · ${esc(rel(a.ts))}${d?` · hecho por ${esc(a.hechoPor||'')} ${esc(rel(a.hechoTs))}`:''}</div>${im?`<div class="meta">WhatsApp: ${jwList().map(j=>esc(j.n)+(a.wa&&a.wa[j.n]?' ✓':' sin enviar')).join(' · ')||'sin teléfonos'}</div>`:''}</div>
+function avItem(a){const d=a.estado==='hecho',cf=S.confirm===a.id,id=esc(a.id),im=a.tipo==='importante';return`<div class="av${d?' done':''}${im?' importante':''}"><div><div class="tgs"><span class="tg t-${esc(a.tipo)}">${esc(TIPOS[a.tipo]||a.tipo)}</span>${a.urgente&&!d&&!im?'<span class="tg u">Urgente</span>':''}</div><p class="tx">${esc(a.texto)}</p>${Array.isArray(a.fotos)&&a.fotos.length?`<div class="fotos">${a.fotos.map(f=>`<button type="button" class="fth" data-foto="${esc(f.id)}" aria-label="Ver foto"><img src="${esc(f.mini||'')}" alt=""></button>`).join('')}</div>`:''}<div class="meta">${a.eq&&!d?`<span class="tg eq">${a.eq==='ok'?'Avisado al equipo':'Se avisa al equipo '+esc(eqCuando(a.eqDesde||a.ts))}</span> `:''}${esc(a.por||'')} · ${esc(rel(a.ts))}${d?` · hecho por ${esc(a.hechoPor||'')} ${esc(rel(a.hechoTs))}`:''}</div>${im?`<div class="meta">WhatsApp: ${jwList().map(j=>esc(j.n)+(a.wa&&a.wa[j.n]?' ✓':' sin enviar')).join(' · ')||'sin teléfonos'}</div>`:''}</div>
 <div class="acts">${im&&!d?`<button type="button" class="btn sm" data-impre="${id}">WhatsApp</button>`:''}${d?`<button type="button" class="btn sm" data-a="re" data-i="${id}">Reabrir</button>`:`<button type="button" class="btn sm ok" data-a="ok" data-i="${id}">Hecho</button>`}${isAdmin()?`<button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="del" data-i="${id}">${cf?'¿Borrar?':'Borrar'}</button>`:''}</div></div>`}
-function rAvisos(){const b=$('#avisosBody');if(!S.got.a){b.innerHTML=wait();return}
+function rAvisos(){rEqT();const b=$('#avisosBody');if(!S.got.a){b.innerHTML=wait();return}setTimeout(pushEq,0);
 const open=S.avisos.filter(a=>a.estado!=='hecho').sort((a,b)=>((b.tipo==='importante'?1:0)-(a.tipo==='importante'?1:0))||((b.urgente?1:0)-(a.urgente?1:0))||(b.ts-a.ts));const done=S.avisos.filter(a=>a.estado==='hecho').sort((a,b)=>(b.hechoTs||0)-(a.hechoTs||0)).slice(0,30);
 b.innerHTML=`<h3 class="ct">Pendientes <span class="cnt2">${open.length}</span></h3>${open.length?open.map(avItem).join(''):'<p class="soft">Nada pendiente.</p>'}${done.length?`<details class="done"${S.doneOpen?' open':''}><summary>Hechos recientes (${done.length})</summary>${done.map(avItem).join('')}</details>`:''}`}
-function addAviso(){if(needWho())return;const t=$('#avTxt').value.trim();if(!t){$('#avTxt').focus();toast('Escribe o dicta qué pasa');return}const id=uid();
-S.db.doc('avisos/'+id).set({id,tipo:S.tipo,texto:t.slice(0,600),urgente:$('#avUrg').checked,por:S.quien,ts:Date.now(),estado:'abierto'}).then(()=>toast('Aviso apuntado')).catch(fail);$('#avTxt').value='';$('#avUrg').checked=false;LS.set('of_draft','')}
-function avAct(a,id){if(a==='del'){if(S.confirm!==id){S.confirm=id;setTimeout(()=>{if(S.confirm===id){S.confirm=null;render()}},4000);render();return}S.confirm=null;S.db.doc('avisos/'+id).delete().catch(fail);return}
+function addAviso(){if(needWho())return;if(S.fBusy){toast('Espera, se están preparando las fotos');return}const t=$('#avTxt').value.trim();if(!t&&!S.nf.length){$('#avTxt').focus();toast('Escribe o dicta qué pasa');return}const id=uid(),now=Date.now();
+const fotos=S.nf.map(f=>({id:f.id,mini:f.mini}));const a={id,tipo:S.tipo,texto:(t||'(foto)').slice(0,600),urgente:$('#avUrg').checked,por:S.quien,ts:now,estado:'abierto'};if(fotos.length)a.fotos=fotos;if($('#avEq').checked){a.eq='pend';a.eqDesde=now}
+const b=S.db.batch();for(const f of S.nf)b.set(S.db.doc('config/foto_'+f.id),{d:f.full,aviso:id,ts:now});b.set(S.db.doc('avisos/'+id),a);
+b.commit().then(()=>{toast(a.eq?'Aviso apuntado. Al equipo le llega '+eqCuando(now):'Aviso apuntado');setTimeout(pushEq,1500)}).catch(fail);
+$('#avTxt').value='';$('#avUrg').checked=false;LS.set('of_draft','');S.nf=[];rNF()}
+/* fotos */
+function imgLoad(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('foto'))};im.src=u})}
+function shrink(im,max,q){const r=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const w=Math.round(im.naturalWidth*r),h=Math.round(im.naturalHeight*r);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);return c.toDataURL('image/jpeg',q)}
+async function addFotos(files){const L=[...files].filter(f=>/^image\//.test(f.type)).slice(0,Math.max(0,4-S.nf.length));if(!L.length){if(S.nf.length>=4)toast('Máximo 4 fotos por aviso');return}S.fBusy=true;rNF();
+for(const f of L){try{const im=await imgLoad(f);let full=shrink(im,1280,.7);if(full.length>650000)full=shrink(im,1024,.55);if(full.length>650000)full=shrink(im,800,.5);S.nf.push({id:uid(),mini:shrink(im,240,.6),full})}catch(e){toast('No se pudo leer una foto')}}S.fBusy=false;rNF()}
+function rNF(){$('#avFotos').innerHTML=S.nf.map((f,i)=>`<div class="fth"><img src="${f.mini}" alt="Foto ${i+1}"><button type="button" class="fx" data-nfx="${i}" aria-label="Quitar foto ${i+1}">×</button></div>`).join('')+(S.fBusy?'<span class="meta">Preparando fotos…</span>':'')}
+function verFoto(id){$('#fotoImg').removeAttribute('src');$('#fotoMsg').textContent='Cargando…';$('#fotoOv').hidden=false;S.db.doc('config/foto_'+id).get().then(s=>{const d=s.exists&&s.data().d;if(d){$('#fotoImg').src=d;$('#fotoMsg').textContent=''}else $('#fotoMsg').textContent='No se encontró la foto'}).catch(()=>{$('#fotoMsg').textContent='No se pudo cargar la foto'})}
+/* aviso al equipo al empezar el turno */
+const horaE=()=>/^\d{1,2}:\d{2}$/.test(S.horaE||'')?S.horaE:'15:30';
+function aHora(d){const [h,m]=horaE().split(':').map(Number);const x=new Date(d);x.setHours(h,m,0,0);return x}
+function enTurno(t){const d=new Date(t);return abre(d)&&t>=aHora(d).getTime()}
+function proxTurno(t){if(enTurno(t))return t;const d=new Date(t);d.setHours(12,0,0,0);for(let i=0;i<30;i++){const x=new Date(d);x.setDate(d.getDate()+i);if(abre(x)){const a=aHora(x).getTime();if(a>t)return a}}return null}
+function eqCuando(t){const p=proxTurno(Math.max(t,Date.now()));if(p==null)return'cuando abráis';if(p<=Date.now()+60000)return'ahora';const d=new Date(p);const n=new Date();const k=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);return(k===0?'hoy':k===1?'mañana':'el '+DIASN[DIAS[d.getDay()]].toLowerCase()+' '+d.getDate())+' a las '+horaE()}
+function rEqT(){if(!S.eqTouched){const v=LS.get('of_avEq','');$('#avEq').checked=v?v==='1':isAdmin()}const e=$('#avEqT');if(e)e.textContent=S.ntfyEq?'Les llega '+eqCuando(Date.now())+' (al entrar a trabajar).':'Faltan los móviles del equipo: se configuran en Ajustes.'}
+async function pushEq(){if(!S.db||!S.ntfyEq||!S.cal||!S.got.a||S.eqBusy)return;const now=Date.now();if(!enTurno(now))return;S.eqDone=S.eqDone||new Set();const P=S.avisos.filter(a=>a.eq==='pend'&&a.estado!=='hecho'&&!S.eqDone.has(a.id));if(!P.length)return;S.eqBusy=true;const won=[];
+try{for(const a of P){S.eqDone.add(a.id);const ref=S.db.doc('avisos/'+a.id);try{if(S.db.runTransaction){const ok=await S.db.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists||s.data().eq!=='pend')return false;tx.update(ref,{eq:'ok',eqTs:now});return true});if(ok)won.push(a)}else{await ref.update({eq:'ok',eqTs:now});won.push(a)}}catch(e){S.eqDone.delete(a.id)}}
+if(won.length){const msg=won.map(a=>'• '+a.texto+(a.fotos&&a.fotos.length?' (📷 '+a.fotos.length+')':'')).join('\n').slice(0,3500);fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfyEq,title:won.length===1?'O Funil · Tenéis un aviso':'O Funil · Tenéis '+won.length+' avisos',message:msg,tags:['clipboard'],priority:4,click:location.origin+location.pathname+'#avisos'})}).catch(()=>{})}}finally{S.eqBusy=false}}
+function avAct(a,id){if(a==='del'){if(S.confirm!==id){S.confirm=id;setTimeout(()=>{if(S.confirm===id){S.confirm=null;render()}},4000);render();return}S.confirm=null;const av=S.avisos.find(x=>x.id===id);const b=S.db.batch();if(av&&Array.isArray(av.fotos))for(const f of av.fotos)b.delete(S.db.doc('config/foto_'+f.id));b.delete(S.db.doc('avisos/'+id));b.commit().catch(fail);return}
 if(needWho())return;S.db.doc('avisos/'+id).update(a==='ok'?{estado:'hecho',hechoPor:S.quien,hechoTs:Date.now()}:{estado:'abierto',hechoPor:null,hechoTs:null}).catch(fail)}
 
 function pedidoData(){return{lows:S.prods.filter(low).sort(byOrd),comp:S.avisos.filter(a=>a.tipo==='compra'&&a.estado!=='hecho').sort((a,b)=>a.ts-b.ts)}}
@@ -773,7 +808,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
 document.addEventListener('click',e=>{if(!e.target.closest('#v-ajustes')||!isAdmin()||!S.db)return;
 if(e.target.closest('#pdAdd')){const id=$('#pdSel').value;if(!id)return;S.db.doc('catalogo/'+id).set({porDia:{invierno:{},primavera:{},verano:{}}},{merge:true}).then(()=>toast('Añadido: ponle las cantidades de cada día')).catch(fail);return}
 const q=e.target.closest('[data-pdq]');if(q){const id=q.dataset.pdq;if(S.confirm!=='pdq'+id){S.confirm='pdq'+id;rPD();setTimeout(()=>{if(S.confirm==='pdq'+id){S.confirm=null;rPD()}},4000);return}S.confirm=null;S.db.doc('catalogo/'+id).set({porDia:firebase.firestore.FieldValue.delete()},{merge:true}).catch(fail)}});
-function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;rCal();rPD();if(!busy('#jwList')){const J=(S.jw||[]).slice();while(J.length<2)J.push({n:'',t:''});$('#jwList').innerHTML=J.map(impRow).join('')}$('#ntfyT').textContent=S.ntfy||'(sin configurar)';
+function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;rCal();rPD();$('#eqT').textContent=S.ntfyEq||'(sin configurar)';if(!busy('#horaE'))$('#horaE').value=horaE();if(!busy('#jwList')){const J=(S.jw||[]).slice();while(J.length<2)J.push({n:'',t:''});$('#jwList').innerHTML=J.map(impRow).join('')}$('#ntfyT').textContent=S.ntfy||'(sin configurar)';
 $('#pinState').textContent=S.pinH?'Hay clave puesta. Para cambiarla, escribe la nueva y toca Guardar.':'Todavía no hay clave, así que ahora mismo cualquiera puede entrar en Ajustes. Pon una.';
 if(!busy('#persList'))$('#persList').innerHTML=S.pers.length?S.pers.map((n,i)=>`<span class="pchip">${esc(n)}<button type="button" data-a="pdel" data-n="${i}" aria-label="Quitar ${esc(n)}">×</button></span>`).join(''):'<p class="soft">Añadid los nombres de quien apunta.</p>';
 $('#grps').innerHTML=[...groups().keys()].map(g=>`<option value="${esc(g)}">`).join('');if(busy('#prodList'))return;if(!S.got.p){$('#prodList').innerHTML=wait();return}
@@ -900,7 +935,7 @@ sub(db.collection('catalogo'),null,s=>{S.cat=docs(s);S.got.c=true;render()});
 sub(db.collection('proveedores'),null,s=>{S.provs=docs(s);S.got.v=true;render()});
 sub(db.collection('envios').orderBy('ts','desc').limit(100),()=>db.collection('envios'),s=>{S.envios=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.e=true;render()});
 try{db.doc('config/admin').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pinH=(x&&x.pin)||null;if(S.pinH||!(s.metadata&&s.metadata.fromCache))S.pinLoaded=true;render()},()=>{})}catch(e){}
-try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
+try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];S.ntfyEq=(x&&x.ntfyEq)||'';S.horaE=(x&&x.horaEntrada)||'';if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
 try{db.doc('config/cocina').onSnapshot(s=>{S.coc=s.exists?s.data():null;S.got.co=true;render()},()=>{S.got.co=true;render()})}catch(e){}
 try{db.doc('config/calendario').onSnapshot(s=>{S.cal=s.exists?s.data():null;render()},()=>{})}catch(e){}}
 
@@ -949,7 +984,11 @@ $('#who').addEventListener('click',openWho);$('#whoX').addEventListener('click',
 $('#whoOk').addEventListener('click',()=>{const n=$('#whoIn').value.trim();if(!n)return;if(isAdmin())addPers(n);$('#whoIn').value='';setWho(n)});
 $('#pinGo').addEventListener('click',unlock);$('#pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
 $('#pinSave').addEventListener('click',setPin);$('#lockNow').addEventListener('click',lockNow);
-$('#avAdd').addEventListener('click',addAviso);$('#copy').addEventListener('click',copyList);$('#seenBtn').addEventListener('click',markSeen);
+$('#avAdd').addEventListener('click',addAviso);$('#avFile').addEventListener('change',e=>{addFotos(e.target.files);e.target.value=''});
+document.addEventListener('click',e=>{const x=e.target.closest('[data-nfx]');if(x){S.nf.splice(+x.dataset.nfx,1);rNF();return}const f=e.target.closest('[data-foto]');if(f){verFoto(f.dataset.foto);return}if(e.target.closest('#fotoX')||e.target.id==='fotoOv'){$('#fotoOv').hidden=true}});
+$('#avEq').addEventListener('change',e=>{S.eqTouched=true;LS.set('of_avEq',e.target.checked?'1':'0')});
+$('#eqTest').addEventListener('click',()=>{if(!S.ntfyEq){toast('Falta el tema del equipo');return}fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:S.ntfyEq,title:'Prueba de O Funil Cocina',message:'Si ves esto, los avisos de los jefes te llegarán a este móvil.',tags:['clipboard']})}).catch(()=>{});toast('Aviso de prueba enviado al equipo')});
+$('#horaE').addEventListener('change',e=>{if(!isAdmin()||!S.db||!/^\d{1,2}:\d{2}$/.test(e.target.value))return;S.db.doc('config/general').set({horaEntrada:e.target.value},{merge:true}).then(()=>toast('Hora de entrada guardada')).catch(fail)});$('#copy').addEventListener('click',copyList);$('#seenBtn').addEventListener('click',markSeen);
 $('#persAdd').addEventListener('click',()=>{if(addPers($('#persIn').value))$('#persIn').value=''});$('#npAdd').addEventListener('click',addProd);
 $('#avTxt').value=LS.get('of_draft','');$('#avTxt').addEventListener('input',e=>LS.set('of_draft',e.target.value));
 $('#mic').addEventListener('click',()=>micClick('av'));$('#vzMic').addEventListener('click',()=>micClick('vz'));
@@ -958,7 +997,7 @@ $('#vzClr').addEventListener('click',()=>{$('#vzTxt').value='';LS.set('of_vz',''
 $('#vzTxt').value=LS.get('of_vz','');$('#vzTxt').addEventListener('input',e=>LS.set('of_vz',e.target.value));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushMovs();else render()});window.addEventListener('pagehide',flushMovs);
 window.addEventListener('online',dot);window.addEventListener('offline',dot);window.addEventListener('hashchange',show);
-setInterval(()=>{if(!S.edit)render()},60000);
+setInterval(()=>{if(!S.edit)render();pushEq()},60000);
 show();dot();boot();
 }
 </script>
