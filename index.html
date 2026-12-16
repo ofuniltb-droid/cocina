@@ -388,8 +388,11 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
         <p class="meta">Cuando apuntáis un aviso con "Avisar al equipo en su móvil", les llega al empezar el siguiente turno. Si ya están trabajando, les llega en ese momento.</p>
         <ol class="how" style="margin:8px 0"><li>Cada cocinero instala <b>ntfy</b> en su móvil (Play Store o App Store).</li><li>Toca <b>+</b> y se suscribe a este tema, escrito igual:</li></ol>
         <p id="eqT" style="font-weight:700;font-size:18px;overflow-wrap:anywhere;margin:4px 0 8px"></p>
-        <div class="add" style="align-items:center"><label class="lbl" for="horaE" style="margin:0">Hora de entrada</label><input type="time" id="horaE" style="max-width:140px"><button class="btn" id="eqTest" type="button">Enviar prueba</button></div>
-        <p class="meta">Si nadie abre la app ese día, el aviso sale en cuanto alguien la abra (la tablet o cualquier móvil).</p>
+        <div class="add" style="align-items:center"><label class="lbl" for="horaE" style="margin:0;min-width:150px">Hora de entrada en invierno</label><input type="time" id="horaE" style="max-width:140px"></div>
+        <div class="add" style="align-items:center"><label class="lbl" for="horaEV" style="margin:0;min-width:150px">Hora de entrada en verano</label><input type="time" id="horaEV" style="max-width:140px"></div>
+        <div class="add"><button class="btn" id="eqTest" type="button">Enviar prueba</button></div>
+        <p class="meta">Los avisos los manda un mensajero automático que mira la app cada 5 minutos, aunque la tablet esté apagada. Pueden llegar unos minutos después de la hora de entrada.</p>
+        <p class="meta" id="relayT"></p>
       </div>
       <div class="card">
         <h3 class="ct">Avisos importantes por WhatsApp</h3>
@@ -591,7 +594,7 @@ function show(){const v=view();for(const x of VIEWS)$('#v-'+x).hidden=x!==v;docu
 function busy(sel){const c=$(sel),a=document.activeElement;return!!(c&&a&&c.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
 function groups(){const m=new Map();for(const p of [...S.prods].sort(byOrd)){const g=p.grupo||'Otros';if(!m.has(g))m.set(g,[]);m.get(g).push(p)}return m}
 
-function render(){badges();eqVer();setTimeout(pushEq,0);$('#who').textContent=S.quien?'Apunta: '+S.quien:'¿Quién eres?';const g=$('.gear');const on=!!(S.pinH&&isAdmin());g.classList.toggle('on',on);g.setAttribute('aria-label',on?'Ajustes (modo jefes abierto)':'Ajustes');const v=view();if(v==='stock')rStock();else if(v==='voz')rVoz();else if(v==='avisos')rAvisos();else if(v==='pedido')rPedido();else if(v==='novedades')rNov();else if(v==='cocina')rCoc();else rAjustes()}
+function render(){badges();eqVer();$('#who').textContent=S.quien?'Apunta: '+S.quien:'¿Quién eres?';const g=$('.gear');const on=!!(S.pinH&&isAdmin());g.classList.toggle('on',on);g.setAttribute('aria-label',on?'Ajustes (modo jefes abierto)':'Ajustes');const v=view();if(v==='stock')rStock();else if(v==='voz')rVoz();else if(v==='avisos')rAvisos();else if(v==='pedido')rPedido();else if(v==='novedades')rNov();else if(v==='cocina')rCoc();else rAjustes()}
 const wait=()=>`<p class="${S.msg?'note':'soft'}">${esc(S.msg||'Cargando…')}</p>`;
 
 function ctr(p,k){const v=val(p,k),id=esc(p.id);const mid=S.edit===p.id+'|'+k?`<input class="cnt" id="cnt" type="number" inputmode="decimal" step="any" min="0" value="${v==null?'':esc(v)}" aria-label="Conteo de ${esc(p.nombre)} en ${LUG[k]}">`:`<button type="button" class="num${v==null?' e':''}" data-a="c" data-p="${id}" data-k="${k}" aria-label="${LUG[k]}: ${fmt(v)}. Toca para contar">${fmt(v)}</button>`;
@@ -628,13 +631,13 @@ S.db.doc('avisos/'+id).set(a).catch(fail);notify('⚠️ Aviso importante · O F
 function impRow(j,i){return`<div class="add"><input type="text" data-jwn="${i}" value="${esc(j.n||'')}" placeholder="Nombre" aria-label="Nombre" style="max-width:130px"><input type="tel" data-jwt="${i}" value="${esc(j.t||'')}" placeholder="Teléfono" aria-label="Teléfono de ${esc(j.n||'')}"></div>`}
 function avItem(a){const d=a.estado==='hecho',cf=S.confirm===a.id,id=esc(a.id),im=a.tipo==='importante';return`<div class="av${d?' done':''}${im?' importante':''}"><div><div class="tgs"><span class="tg t-${esc(a.tipo)}">${esc(TIPOS[a.tipo]||a.tipo)}</span>${a.urgente&&!d&&!im?'<span class="tg u">Urgente</span>':''}</div><p class="tx">${esc(a.texto)}</p>${Array.isArray(a.fotos)&&a.fotos.length?`<div class="fotos">${a.fotos.map(f=>`<button type="button" class="fth" data-foto="${esc(f.id)}" aria-label="Ver foto"><img src="${esc(f.mini||'')}" alt=""></button>`).join('')}</div>`:''}<div class="meta">${a.eq&&!d?`<span class="tg eq">${a.vistoPor?'Visto por '+esc(a.vistoPor)+' '+esc(hm(a.vistoTs)):a.eq==='ok'?'Avisado al equipo':'Se avisa al equipo '+esc(eqCuando(a.eqDesde||a.ts))}</span> `:''}${esc(a.por||'')} · ${esc(rel(a.ts))}${d?` · hecho por ${esc(a.hechoPor||'')} ${esc(rel(a.hechoTs))}`:''}</div>${im?`<div class="meta">WhatsApp: ${jwList().map(j=>esc(j.n)+(a.wa&&a.wa[j.n]?' ✓':' sin enviar')).join(' · ')||'sin teléfonos'}</div>`:''}</div>
 <div class="acts">${im&&!d?`<button type="button" class="btn sm" data-impre="${id}">WhatsApp</button>`:''}${d?`<button type="button" class="btn sm" data-a="re" data-i="${id}">Reabrir</button>`:`<button type="button" class="btn sm ok" data-a="ok" data-i="${id}">Hecho</button>`}${isAdmin()?`<button type="button" class="btn sm ${cf?'warn':'ghost'}" data-a="del" data-i="${id}">${cf?'¿Borrar?':'Borrar'}</button>`:''}</div></div>`}
-function rAvisos(){rEqT();const b=$('#avisosBody');if(!S.got.a){b.innerHTML=wait();return}setTimeout(pushEq,0);
+function rAvisos(){rEqT();const b=$('#avisosBody');if(!S.got.a){b.innerHTML=wait();return}
 const open=S.avisos.filter(a=>a.estado!=='hecho').sort((a,b)=>((b.tipo==='importante'?1:0)-(a.tipo==='importante'?1:0))||((b.urgente?1:0)-(a.urgente?1:0))||(b.ts-a.ts));const done=S.avisos.filter(a=>a.estado==='hecho').sort((a,b)=>(b.hechoTs||0)-(a.hechoTs||0)).slice(0,30);
 b.innerHTML=`<h3 class="ct">Pendientes <span class="cnt2">${open.length}</span></h3>${open.length?open.map(avItem).join(''):'<p class="soft">Nada pendiente.</p>'}${done.length?`<details class="done"${S.doneOpen?' open':''}><summary>Hechos recientes (${done.length})</summary>${done.map(avItem).join('')}</details>`:''}`}
 function addAviso(){if(needWho())return;if(S.fBusy){toast('Espera, se están preparando las fotos');return}const t=$('#avTxt').value.trim();if(!t&&!S.nf.length){$('#avTxt').focus();toast('Escribe o dicta qué pasa');return}const id=uid(),now=Date.now();
 const fotos=S.nf.map(f=>({id:f.id,mini:f.mini}));const a={id,tipo:S.tipo,texto:(t||'(foto)').slice(0,600),urgente:$('#avUrg').checked,por:S.quien,ts:now,estado:'abierto'};if(fotos.length)a.fotos=fotos;if($('#avEq').checked){a.eq='pend';a.eqDesde=now}
 const b=S.db.batch();for(const f of S.nf)b.set(S.db.doc('config/foto_'+f.id),{d:f.full,aviso:id,ts:now});b.set(S.db.doc('avisos/'+id),a);
-b.commit().then(()=>{toast(a.eq?'Aviso apuntado. Al equipo le llega '+eqCuando(now):'Aviso apuntado');setTimeout(pushEq,1500)}).catch(fail);
+b.commit().then(()=>{toast(a.eq?'Aviso apuntado. Al equipo le llega '+eqCuando(now):'Aviso apuntado');}).catch(fail);
 $('#avTxt').value='';$('#avUrg').checked=false;LS.set('of_draft','');S.nf=[];rNF()}
 /* fotos */
 function imgLoad(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('foto'))};im.src=u})}
@@ -644,22 +647,20 @@ for(const f of L){try{const im=await imgLoad(f);let full=shrink(im,1280,.7);if(f
 function rNF(){$('#avFotos').innerHTML=S.nf.map((f,i)=>`<div class="fth"><img src="${f.mini}" alt="Foto ${i+1}"><button type="button" class="fx" data-nfx="${i}" aria-label="Quitar foto ${i+1}">×</button></div>`).join('')+(S.fBusy?'<span class="meta">Preparando fotos…</span>':'')}
 function verFoto(id){$('#fotoImg').removeAttribute('src');$('#fotoMsg').textContent='Cargando…';$('#fotoOv').hidden=false;S.db.doc('config/foto_'+id).get().then(s=>{const d=s.exists&&s.data().d;if(d){$('#fotoImg').src=d;$('#fotoMsg').textContent=''}else $('#fotoMsg').textContent='No se encontró la foto'}).catch(()=>{$('#fotoMsg').textContent='No se pudo cargar la foto'})}
 /* aviso al equipo al empezar el turno */
-const horaE=()=>/^\d{1,2}:\d{2}$/.test(S.horaE||'')?S.horaE:'15:30';
-function aHora(d){const [h,m]=horaE().split(':').map(Number);const x=new Date(d);x.setHours(h,m,0,0);return x}
+const okH=h=>/^\d{1,2}:\d{2}$/.test(h||'');
+const horaE=d=>{const v=d&&tempDe(isoD(new Date(d)))==='verano';return v&&okH(S.horaEV)?S.horaEV:okH(S.horaE)?S.horaE:'15:30'};
+function aHora(d){const [h,m]=horaE(d).split(':').map(Number);const x=new Date(d);x.setHours(h,m,0,0);return x}
 function enTurno(t){const d=new Date(t);return abre(d)&&t>=aHora(d).getTime()}
 function proxTurno(t){if(enTurno(t))return t;const d=new Date(t);d.setHours(12,0,0,0);for(let i=0;i<30;i++){const x=new Date(d);x.setDate(d.getDate()+i);if(abre(x)){const a=aHora(x).getTime();if(a>t)return a}}return null}
-function eqCuando(t){const p=proxTurno(Math.max(t,Date.now()));if(p==null)return'cuando abráis';if(p<=Date.now()+60000)return'ahora';const d=new Date(p);const n=new Date();const k=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);return(k===0?'hoy':k===1?'mañana':'el '+DIASN[DIAS[d.getDay()]].toLowerCase()+' '+d.getDate())+' a las '+horaE()}
+function eqCuando(t){const p=proxTurno(Math.max(t,Date.now()));if(p==null)return'cuando abráis';if(p<=Date.now()+60000)return'ahora';const d=new Date(p);const n=new Date();const k=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);return(k===0?'hoy':k===1?'mañana':'el '+DIASN[DIAS[d.getDay()]].toLowerCase()+' '+d.getDate())+' a las '+horaE(d)}
 function rEqT(){if(!S.eqTouched){const v=LS.get('of_avEq','');$('#avEq').checked=v?v==='1':isAdmin()}const e=$('#avEqT');if(e)e.textContent=S.ntfyEq?'Les llega '+eqCuando(Date.now())+' (al entrar a trabajar).':'Faltan los móviles del equipo: se configuran en Ajustes.'}
-async function ntfyPub(o){try{const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify(o)});if(r.ok)return{ok:true};return{ok:false,err:'el servidor respondió '+r.status}}catch(e){return{ok:false,err:navigator.onLine===false?'sin conexión':'ntfy no acepta el mensaje desde la app'}}}
+function ntfyCola(o){if(!S.db||!o.topic)return Promise.resolve(false);const m={ts:Date.now()};for(const k of ['topic','title','message','tags','priority','click'])if(o[k]!=null)m[k]=o[k];return S.db.doc('config/cola').set({msgs:{[uid()]:m}},{merge:true}).then(()=>true,()=>false)}
 const esJefe=()=>!!S.quien&&(S.jw||[]).some(j=>norm(j.n)===norm(S.quien));
 function eqVer(){const ov=$('#eqOv');if(!ov)return;const L=(!S.db||!S.cal||!S.got.a||isAdmin()||esJefe()||!enTurno(Date.now()))?[]:S.avisos.filter(a=>a.eq&&a.estado!=='hecho'&&!a.vistoPor).sort((a,b)=>a.ts-b.ts);
 if(!L.length){if(!ov.hidden)ov.hidden=true;return}const k=L.map(a=>a.id).join();if(!ov.hidden&&S.eqOvK===k)return;S.eqOvK=k;
 $('#eqOvL').innerHTML=L.map(a=>`<div class="eqi"><p class="tx">${esc(a.texto)}</p>${Array.isArray(a.fotos)&&a.fotos.length?`<div class="fotos">${a.fotos.map(f=>`<button type="button" class="fth" data-foto="${esc(f.id)}" aria-label="Ver foto"><img src="${esc(f.mini||'')}" alt=""></button>`).join('')}</div>`:''}<div class="meta">${esc(a.por||'')} · ${esc(rel(a.ts))}</div></div>`).join('');ov.hidden=false}
 function eqVisto(){if(needWho())return;const L=S.avisos.filter(a=>a.eq&&a.estado!=='hecho'&&!a.vistoPor);const now=Date.now();const b=S.db.batch();for(const a of L){a.vistoPor=S.quien;a.vistoTs=now;b.set(S.db.doc('avisos/'+a.id),{vistoPor:S.quien,vistoTs:now},{merge:true})}b.commit().catch(fail);$('#eqOv').hidden=true;toast('Apuntado: visto por '+S.quien);render()}
-async function pushEq(){if(!S.db||!S.ntfyEq||!S.cal||!S.got.a||S.eqBusy)return;const now=Date.now();if(!enTurno(now))return;S.eqDone=S.eqDone||new Set();const P=S.avisos.filter(a=>a.eq==='pend'&&a.estado!=='hecho'&&!S.eqDone.has(a.id));if(!P.length)return;S.eqBusy=true;const won=[];
-try{for(const a of P){S.eqDone.add(a.id);const ref=S.db.doc('avisos/'+a.id);try{if(S.db.runTransaction){const ok=await S.db.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists||s.data().eq!=='pend')return false;tx.update(ref,{eq:'ok',eqTs:now});return true});if(ok)won.push(a)}else{await ref.update({eq:'ok',eqTs:now});won.push(a)}}catch(e){S.eqDone.delete(a.id)}}
-if(won.length){const msg=won.map(a=>'• '+a.texto+(a.fotos&&a.fotos.length?' (📷 '+a.fotos.length+')':'')).join('\n').slice(0,3500);const r=await ntfyPub({topic:S.ntfyEq,title:won.length===1?'Tienes un aviso en la app de cocina, ábrela':'Tienes '+won.length+' avisos en la app de cocina, ábrela',message:msg+'\n\nToca aquí para abrir la app.',tags:['clipboard'],priority:4,click:location.origin+location.pathname+'#avisos'});
-if(!r.ok){for(const a of won){S.db.doc('avisos/'+a.id).set({eq:'pend'},{merge:true}).catch(()=>{});setTimeout(()=>S.eqDone.delete(a.id),120000)}}}}finally{S.eqBusy=false}}
+
 function avAct(a,id){if(a==='del'){if(S.confirm!==id){S.confirm=id;setTimeout(()=>{if(S.confirm===id){S.confirm=null;render()}},4000);render();return}S.confirm=null;const av=S.avisos.find(x=>x.id===id);const b=S.db.batch();if(av&&Array.isArray(av.fotos))for(const f of av.fotos)b.delete(S.db.doc('config/foto_'+f.id));b.delete(S.db.doc('avisos/'+id));b.commit().catch(fail);return}
 if(needWho())return;S.db.doc('avisos/'+id).update(a==='ok'?{estado:'hecho',hechoPor:S.quien,hechoTs:Date.now()}:{estado:'abierto',hechoPor:null,hechoTs:null}).catch(fail)}
 
@@ -716,7 +717,7 @@ function provDone(pid,direct){if(needWho())return;if(!direct&&S.confirm!=='prov:
 const its=marked(pid);if(!its.length){$('#waOv').hidden=true;return}const now=Date.now();for(const c of its){c.pedir=false;S.db.doc('catalogo/'+c.id).update({pedir:false,ultimoPedido:now}).catch(fail)}
 logEnvio(pid,'manual',its,now);toast('Marcado como pedido a '+provName(pid));$('#waOv').hidden=true;render()}
 const VIA={whatsapp:'envió por WhatsApp',manual:'marcó como pedido',copiado:'copió para enviar','whatsapp-todo':'abrió WhatsApp con todo el pedido'};
-function notify(title,msg,o){const t=S.ntfy;if(!t)return;o=o||{};try{ntfyPub({topic:t,title,message:msg,tags:o.tags||['shopping_cart'],priority:o.priority||4,click:location.origin+location.pathname+'#'+(o.v||'pedido')})}catch(e){}}
+function notify(title,msg,o){const t=S.ntfy;if(!t)return;o=o||{};try{ntfyCola({topic:t,title,message:msg,tags:o.tags||['shopping_cart'],priority:o.priority||4,click:location.origin+location.pathname+'#'+(o.v||'pedido')})}catch(e){}}
 function logEnvio(pid,via,its,now){now=now||Date.now();if(!S.db||!its.length)return;const id=uid();const name=pid==='todos'?'todos los proveedores':provName(pid);const items=its.map(c=>({n:c.nombre,c:c.cantP||''}));S.db.doc('envios/'+id).set({id,prov:pid,provNombre:name,items,por:S.quien||'',via,ts:now}).catch(fail);
 notify((via==='copiado'?'Pedido copiado · ':'Pedido enviado · ')+name,`${S.quien||'Alguien'} ${VIA[via]||via} a las ${hm(now)}\n`+items.map(x=>'- '+x.n+(x.c?': '+x.c:'')).join('\n'))}
 function waSent(){const pid=S.waProv;if(!pid)return;const its=marked(pid);const now=Date.now();if(its.length){for(const c of its){c.pedir=false;S.db.doc('catalogo/'+c.id).update({pedir:false,ultimoPedido:now}).catch(fail)}logEnvio(pid,'whatsapp',its,now);toast('Apuntado como enviado a '+provName(pid))}setTimeout(()=>{$('#waOv').hidden=true;render()},300)}
@@ -817,7 +818,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
 document.addEventListener('click',e=>{if(!e.target.closest('#v-ajustes')||!isAdmin()||!S.db)return;
 if(e.target.closest('#pdAdd')){const id=$('#pdSel').value;if(!id)return;S.db.doc('catalogo/'+id).set({porDia:{invierno:{},primavera:{},verano:{}}},{merge:true}).then(()=>toast('Añadido: ponle las cantidades de cada día')).catch(fail);return}
 const q=e.target.closest('[data-pdq]');if(q){const id=q.dataset.pdq;if(S.confirm!=='pdq'+id){S.confirm='pdq'+id;rPD();setTimeout(()=>{if(S.confirm==='pdq'+id){S.confirm=null;rPD()}},4000);return}S.confirm=null;S.db.doc('catalogo/'+id).set({porDia:firebase.firestore.FieldValue.delete()},{merge:true}).catch(fail)}});
-function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;rCal();rPD();$('#eqT').textContent=S.ntfyEq||'(sin configurar)';if(!busy('#horaE'))$('#horaE').value=horaE();if(!busy('#jwList')){const J=(S.jw||[]).slice();while(J.length<2)J.push({n:'',t:''});$('#jwList').innerHTML=J.map(impRow).join('')}$('#ntfyT').textContent=S.ntfy||'(sin configurar)';
+function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;rCal();rPD();$('#eqT').textContent=S.ntfyEq||'(sin configurar)';if(!busy('#horaE'))$('#horaE').value=okH(S.horaE)?S.horaE:'15:30';if(!busy('#horaEV'))$('#horaEV').value=okH(S.horaEV)?S.horaEV:'';$('#relayT').textContent=S.relayTs?'Mensajero: última vuelta '+rel(S.relayTs)+'.':'Mensajero: todavía no ha dado ninguna vuelta.';if(!busy('#jwList')){const J=(S.jw||[]).slice();while(J.length<2)J.push({n:'',t:''});$('#jwList').innerHTML=J.map(impRow).join('')}$('#ntfyT').textContent=S.ntfy||'(sin configurar)';
 $('#pinState').textContent=S.pinH?'Hay clave puesta. Para cambiarla, escribe la nueva y toca Guardar.':'Todavía no hay clave, así que ahora mismo cualquiera puede entrar en Ajustes. Pon una.';
 if(!busy('#persList'))$('#persList').innerHTML=S.pers.length?S.pers.map((n,i)=>`<span class="pchip">${esc(n)}<button type="button" data-a="pdel" data-n="${i}" aria-label="Quitar ${esc(n)}">×</button></span>`).join(''):'<p class="soft">Añadid los nombres de quien apunta.</p>';
 $('#grps').innerHTML=[...groups().keys()].map(g=>`<option value="${esc(g)}">`).join('');if(busy('#prodList'))return;if(!S.got.p){$('#prodList').innerHTML=wait();return}
@@ -944,7 +945,7 @@ sub(db.collection('catalogo'),null,s=>{S.cat=docs(s);S.got.c=true;render()});
 sub(db.collection('proveedores'),null,s=>{S.provs=docs(s);S.got.v=true;render()});
 sub(db.collection('envios').orderBy('ts','desc').limit(100),()=>db.collection('envios'),s=>{S.envios=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.e=true;render()});
 try{db.doc('config/admin').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pinH=(x&&x.pin)||null;if(S.pinH||!(s.metadata&&s.metadata.fromCache))S.pinLoaded=true;render()},()=>{})}catch(e){}
-try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];S.ntfyEq=(x&&x.ntfyEq)||'';S.horaE=(x&&x.horaEntrada)||'';if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
+try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];S.ntfyEq=(x&&x.ntfyEq)||'';S.horaE=(x&&x.horaEntrada)||'';S.horaEV=(x&&x.horaEntradaVerano)||'';S.relayTs=(x&&x.relayTs)||0;if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
 try{db.doc('config/cocina').onSnapshot(s=>{S.coc=s.exists?s.data():null;S.got.co=true;render()},()=>{S.got.co=true;render()})}catch(e){}
 try{db.doc('config/calendario').onSnapshot(s=>{S.cal=s.exists?s.data():null;render()},()=>{})}catch(e){}}
 
@@ -983,7 +984,7 @@ $('#impX').addEventListener('click',()=>{$('#impOv').hidden=true});
 $('#impNext').addEventListener('click',impSave);
 $('#impOk').addEventListener('click',()=>{const a=S.avisos.find(x=>x.id===S.imp)||S.impDraft;const L=jwList();if(a&&L.length&&!L.every(j=>a.wa&&a.wa[j.n])&&S.confirm!=='impok'){S.confirm='impok';toast('Falta enviarlo a alguien. Toca otra vez Hecho para cerrar igual.');setTimeout(()=>{if(S.confirm==='impok')S.confirm=null},4000);return}S.confirm=null;$('#impOv').hidden=true;S.imp=null;S.impDraft=null;location.hash='avisos'});
 $('#jwSave').addEventListener('click',()=>{if(!isAdmin()||!S.db)return;const J=[...document.querySelectorAll('#jwList [data-jwn]')].map(x=>({n:x.value.trim(),t:($(`#jwList [data-jwt="${x.dataset.jwn}"]`).value||'').trim()})).filter(j=>j.n||j.t);S.db.doc('config/general').set({jefesWa:J},{merge:true}).then(()=>toast('Teléfonos guardados')).catch(fail)});
-$('#ntfyTest').addEventListener('click',()=>{if(!S.ntfy){toast('Falta el tema de avisos');return}notify('Prueba de O Funil Cocina','Si ves esto, los avisos de pedidos te llegarán a este móvil.');toast('Aviso de prueba enviado')});
+$('#ntfyTest').addEventListener('click',()=>{if(!S.ntfy){toast('Falta el tema de avisos');return}notify('Prueba de O Funil Cocina','Si ves esto, los avisos de pedidos te llegarán a este móvil.');toast('Prueba preparada: te llegará en unos 5 minutos')});
 $('#waAll').addEventListener('click',()=>{const its=marked();if(its.length)logEnvio('todos','whatsapp-todo',its)});
 $('#waX').addEventListener('click',()=>{$('#waOv').hidden=true});
 $('#waDone').addEventListener('click',()=>provDone(S.waProv,true));
@@ -997,8 +998,9 @@ $('#avAdd').addEventListener('click',addAviso);$('#avFile').addEventListener('ch
 document.addEventListener('click',e=>{const x=e.target.closest('[data-nfx]');if(x){S.nf.splice(+x.dataset.nfx,1);rNF();return}const f=e.target.closest('[data-foto]');if(f){verFoto(f.dataset.foto);return}if(e.target.closest('#fotoX')||e.target.id==='fotoOv'){$('#fotoOv').hidden=true}});
 $('#eqVisto').addEventListener('click',eqVisto);
 $('#avEq').addEventListener('change',e=>{S.eqTouched=true;LS.set('of_avEq',e.target.checked?'1':'0')});
-$('#eqTest').addEventListener('click',async()=>{if(!S.ntfyEq){toast('Falta el tema del equipo');return}toast('Enviando prueba…');const r=await ntfyPub({topic:S.ntfyEq,title:'Prueba de O Funil Cocina',message:'Si ves esto, los avisos de los jefes te llegarán a este móvil.',tags:['clipboard']});toast(r.ok?(r.dudoso?'Prueba enviada por la vía de reserva. Mirad si os llega':'Aviso de prueba enviado al equipo'):'No se pudo enviar la prueba: '+r.err)});
-$('#horaE').addEventListener('change',e=>{if(!isAdmin()||!S.db||!/^\d{1,2}:\d{2}$/.test(e.target.value))return;S.db.doc('config/general').set({horaEntrada:e.target.value},{merge:true}).then(()=>toast('Hora de entrada guardada')).catch(fail)});$('#copy').addEventListener('click',copyList);$('#seenBtn').addEventListener('click',markSeen);
+$('#eqTest').addEventListener('click',async()=>{if(!S.ntfyEq){toast('Falta el tema del equipo');return}const ok=await ntfyCola({topic:S.ntfyEq,title:'Prueba de O Funil Cocina',message:'Si ves esto, los avisos de los jefes te llegarán a este móvil.',tags:['clipboard']});toast(ok?'Prueba preparada: os llegará en unos 5 minutos':'No se pudo preparar la prueba')});
+$('#horaE').addEventListener('change',e=>{if(!isAdmin()||!S.db||!okH(e.target.value))return;S.db.doc('config/general').set({horaEntrada:e.target.value},{merge:true}).then(()=>toast('Hora de invierno guardada')).catch(fail)});
+$('#horaEV').addEventListener('change',e=>{if(!isAdmin()||!S.db||!okH(e.target.value))return;S.db.doc('config/general').set({horaEntradaVerano:e.target.value},{merge:true}).then(()=>toast('Hora de verano guardada')).catch(fail)});$('#copy').addEventListener('click',copyList);$('#seenBtn').addEventListener('click',markSeen);
 $('#persAdd').addEventListener('click',()=>{if(addPers($('#persIn').value))$('#persIn').value=''});$('#npAdd').addEventListener('click',addProd);
 $('#avTxt').value=LS.get('of_draft','');$('#avTxt').addEventListener('input',e=>LS.set('of_draft',e.target.value));
 $('#mic').addEventListener('click',()=>micClick('av'));$('#vzMic').addEventListener('click',()=>micClick('vz'));
@@ -1007,7 +1009,7 @@ $('#vzClr').addEventListener('click',()=>{$('#vzTxt').value='';LS.set('of_vz',''
 $('#vzTxt').value=LS.get('of_vz','');$('#vzTxt').addEventListener('input',e=>LS.set('of_vz',e.target.value));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushMovs();else render()});window.addEventListener('pagehide',flushMovs);
 window.addEventListener('online',dot);window.addEventListener('offline',dot);window.addEventListener('hashchange',show);
-setInterval(()=>{if(!S.edit)render();pushEq()},60000);
+setInterval(()=>{if(!S.edit)render()},60000);
 show();dot();boot();
 }
 </script>
