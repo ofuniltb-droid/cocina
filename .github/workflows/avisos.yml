@@ -1,0 +1,22 @@
+name: Avisos al móvil (ntfy)
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: avisos-ntfy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mandar avisos pendientes
+        run: python3 relay/avisos.py
