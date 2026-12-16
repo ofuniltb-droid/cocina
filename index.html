@@ -372,8 +372,7 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
       <div class="card">
         <h3 class="ct">Frescos por día</h3>
         <p class="meta">Lo que tiene que haber cada día entre nevera y almacén. La app mira qué día es y la temporada, y usa ese número. Si un día se deja vacío, ese día no se pide. El sábado tiene que cubrir también el domingo, porque los súper cierran.</p>
-        <p class="meta" style="margin-top:6px"><b>Invierno:</b> octubre a febrero. <b>Primavera:</b> marzo hasta que acaba el cole. <b>Verano:</b> desde que acaba el cole hasta el 30 de septiembre.</p>
-        <div class="add" style="margin:8px 0 4px;align-items:center"><label class="lbl" for="frVer" style="margin:0">El verano empieza el</label><input type="date" id="frVer" style="max-width:180px"></div>
+        <p class="meta" style="margin-top:6px"><b>Invierno:</b> de octubre a febrero, y en septiembre desde que empieza el horario de invierno. <b>Primavera:</b> de marzo hasta que empieza el horario de verano. <b>Verano:</b> mientras dure el horario de verano. Las fechas del horario se cambian abajo, en Calendario.</p>
         <div id="pdList"></div>
         <div class="add"><select id="pdSel" aria-label="Producto para añadir"></select><button class="btn" id="pdAdd" type="button">Añadir</button></div>
       </div>
@@ -656,8 +655,7 @@ const dCorto=d=>DIASN[DIAS[d.getDay()]].slice(0,3).toLowerCase()+' '+d.getDate()
 function gastoD(c){const g=+String((c&&c.gastoDia)||'').replace(',','.');return g>0?g:0}
 const pdRow=(c,t)=>{const m=c&&c.porDia&&c.porDia[t];return m&&typeof m==='object'&&Object.values(m).some(v=>String(v).trim()!=='')?m:null};
 const FRT={invierno:'Invierno',primavera:'Primavera',verano:'Verano'};
-const frVerDe=y=>(S.frVer&&S.frVer[y])||`${y}-06-22`;
-function frTemp(iso){const y=+iso.slice(0,4),m=+iso.slice(5,7);if(m>=10||m<=2)return'invierno';if(m>=7)return'verano';if(m<=5)return'primavera';return iso>=frVerDe(y)?'verano':'primavera'}
+function frTemp(iso){const m=+iso.slice(5,7);if(m>=10||m<=2)return'invierno';if(m===7||m===8)return'verano';if(m<=5)return'primavera';const v=tempDe(iso)==='verano';return m===6?(v?'verano':'primavera'):(v?'verano':'invierno')}
 const tempHoy=()=>{const d=new Date();d.setHours(12,0,0,0);return frTemp(isoD(d))};
 function pdHas(c){return!!pdRow(c,tempHoy())}
 function pdHoy(c){const m=pdRow(c,tempHoy());if(!m)return null;const v=+String(m[todayK()]||'').replace(',','.');return v>0?v:0}
@@ -769,10 +767,8 @@ const pd=e.target.closest('[data-perd]');if(pd){const ps=((S.cal&&S.cal.periodos
 if(e.target.closest('#perAdd')){const a=$('#perD').value,b=$('#perH').value;if(!a){$('#perD').focus();return}if(!b||b<a){$('#perH').focus();toast('Pon la fecha de fin');return}const ps=[...((S.cal&&S.cal.periodos)||[]),{id:'p'+uid(),desde:a,hasta:b,tipo:$('#perT').value,nota:$('#perN').value.trim().slice(0,80)}];ref.set({periodos:ps},{merge:true}).then(()=>{$('#perD').value='';$('#perH').value='';$('#perN').value='';toast('Guardado')}).catch(fail)}});
 function rPD(){const L=S.cat.filter(c=>c.porDia&&typeof c.porDia==='object').sort((a,b)=>tipoIdx(provOf(a.prov))-tipoIdx(provOf(b.prov))||norm(a.nombre).localeCompare(norm(b.nombre)));const th=tempHoy();
 const row=(c,t)=>{const id=esc(c.id),m=(c.porDia&&c.porDia[t]&&typeof c.porDia[t]==='object')?c.porDia[t]:{};return`<div class="pdt"><span class="pdl${t===th?' on':''}">${FRT[t]}</span><div class="pdd">${SEM.map(k=>`<label><span>${DIASN[k].slice(0,2)}</span><input type="text" inputmode="decimal" data-pd="${id}" data-tp="${t}" data-dk="${k}" value="${esc(m[k]||'')}" aria-label="${FRT[t]}, ${DIASN[k]}: ${esc(c.nombre)}"></label>`).join('')}</div></div>`};
-const hoy=new Date();const yv=hoy.getMonth()>=9?hoy.getFullYear()+1:hoy.getFullYear();if(!busy('#frVer')){$('#frVer').value=frVerDe(yv);$('#frVer').dataset.y=yv}
 if(!busy('#pdList'))$('#pdList').innerHTML=L.length?L.map(c=>`<div class="pdr"><div class="pdn"><b>${esc(c.nombre)}</b> <span class="meta">${esc(provName(c.prov))}${c.cant?' · normal: '+esc(c.cant):''}</span><button type="button" class="btn sm ghost" data-pdq="${esc(c.id)}" style="margin-left:auto">${S.confirm==='pdq'+c.id?'¿Quitar?':'Quitar'}</button></div>${row(c,'invierno')}${row(c,'primavera')}${row(c,'verano')}</div>`).join(''):'<p class="soft">Ninguno todavía.</p>';
 if(!busy('#pdSel')){const ids=new Set(L.map(c=>c.id));$('#pdSel').innerHTML='<option value="">Elige un producto…</option>'+S.cat.filter(c=>!ids.has(c.id)).sort((a,b)=>tipoIdx(provOf(a.prov))-tipoIdx(provOf(b.prov))||norm(provName(a.prov)).localeCompare(norm(provName(b.prov)))||norm(a.nombre).localeCompare(norm(b.nombre))).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)} (${esc(provName(c.prov))})</option>`).join('')}}
-document.addEventListener('change',e=>{const t=e.target;if(t.id!=='frVer'||!isAdmin()||!S.db||!t.value)return;const y=t.value.slice(0,4);S.db.doc('config/general').set({frVerano:{[y]:t.value}},{merge:true}).then(()=>toast('Guardado: el verano de '+y+' empieza el '+t.value.split('-').reverse().join('/'))).catch(fail)});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.pd||!isAdmin()||!S.db)return;const v=t.value.trim().replace(/[^\d.,]/g,'');t.value=v;S.db.doc('catalogo/'+t.dataset.pd).set({porDia:{[t.dataset.tp]:{[t.dataset.dk]:v}}},{merge:true}).catch(fail)});
 document.addEventListener('click',e=>{if(!e.target.closest('#v-ajustes')||!isAdmin()||!S.db)return;
 if(e.target.closest('#pdAdd')){const id=$('#pdSel').value;if(!id)return;S.db.doc('catalogo/'+id).set({porDia:{invierno:{},primavera:{},verano:{}}},{merge:true}).then(()=>toast('Añadido: ponle las cantidades de cada día')).catch(fail);return}
@@ -904,7 +900,7 @@ sub(db.collection('catalogo'),null,s=>{S.cat=docs(s);S.got.c=true;render()});
 sub(db.collection('proveedores'),null,s=>{S.provs=docs(s);S.got.v=true;render()});
 sub(db.collection('envios').orderBy('ts','desc').limit(100),()=>db.collection('envios'),s=>{S.envios=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.e=true;render()});
 try{db.doc('config/admin').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pinH=(x&&x.pin)||null;if(S.pinH||!(s.metadata&&s.metadata.fromCache))S.pinLoaded=true;render()},()=>{})}catch(e){}
-try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];S.frVer=(x&&x.frVerano&&typeof x.frVerano==='object')?x.frVerano:{};if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
+try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
 try{db.doc('config/cocina').onSnapshot(s=>{S.coc=s.exists?s.data():null;S.got.co=true;render()},()=>{S.got.co=true;render()})}catch(e){}
 try{db.doc('config/calendario').onSnapshot(s=>{S.cal=s.exists?s.data():null;render()},()=>{})}catch(e){}}
 
