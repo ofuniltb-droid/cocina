@@ -232,7 +232,7 @@ details.done summary{font-weight:700;cursor:pointer;min-height:44px;display:flex
 .cath{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .cath .ct,.cath .chips{margin:0}
 .ctp{font:700 15px/1.2 'Atkinson Hyperlegible',sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--onpur);background:var(--pur);border-radius:8px;padding:6px 10px;margin:28px 0 0}.ctp:first-child{margin-top:4px}
-.pdr{padding:10px 0;border-top:1px solid var(--rule)}.pdr:first-child{border-top:0}.pdn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pdt{display:grid;grid-template-columns:66px 1fr;gap:8px;align-items:end;margin-top:6px}.pdl{font-size:13px;font-weight:700;color:var(--soft);padding-bottom:10px}.pdl.on{color:var(--ink)}.pdl.on::after{content:'ahora';display:block;font-size:11px;font-weight:400}.pdd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.pdd label{display:grid;gap:2px;text-align:center;font-size:12px;font-weight:700;color:var(--soft)}.pdd input{text-align:center;padding-inline:2px!important;min-width:0}
+.pdr{padding:10px 0;border-top:1px solid var(--rule)}.pdr:first-child{border-top:0}.pdn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pdt{margin-top:8px}.pdl{display:block;font-size:13px;font-weight:700;color:var(--soft);margin-bottom:2px}.pdl.on{color:var(--ink)}.pdl.on::after{content:' · ahora';font-weight:400}.pdd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.pdd label{display:grid;gap:2px;text-align:center;font-size:12px;font-weight:700;color:var(--soft)}.pdd input{text-align:center;padding-inline:2px!important;min-width:0}
 .cgs{margin:12px 0 0;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pur)}
 .cg{font:700 21px/1.2 Kalam,cursive;color:var(--soft);margin:20px 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .ci{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1.5px solid var(--rule)}
@@ -371,7 +371,9 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
       </div>
       <div class="card">
         <h3 class="ct">Frescos por día</h3>
-        <p class="meta">Lo que tiene que haber cada día entre nevera y almacén. La app mira qué día es y si estáis en invierno o en verano, y usa ese número. Si un día se deja vacío, ese día no se pide. El sábado tiene que cubrir también el domingo, porque los súper cierran.</p>
+        <p class="meta">Lo que tiene que haber cada día entre nevera y almacén. La app mira qué día es y la temporada, y usa ese número. Si un día se deja vacío, ese día no se pide. El sábado tiene que cubrir también el domingo, porque los súper cierran.</p>
+        <p class="meta" style="margin-top:6px"><b>Invierno:</b> octubre a febrero. <b>Primavera:</b> marzo hasta que acaba el cole. <b>Verano:</b> desde que acaba el cole hasta el 30 de septiembre.</p>
+        <div class="add" style="margin:8px 0 4px;align-items:center"><label class="lbl" for="frVer" style="margin:0">El verano empieza el</label><input type="date" id="frVer" style="max-width:180px"></div>
         <div id="pdList"></div>
         <div class="add"><select id="pdSel" aria-label="Producto para añadir"></select><button class="btn" id="pdAdd" type="button">Añadir</button></div>
       </div>
@@ -652,7 +654,10 @@ function diasAbiertos(){const d=new Date();d.setHours(12,0,0,0);let i=0;while(i<
 const dCorto=d=>DIASN[DIAS[d.getDay()]].slice(0,3).toLowerCase()+' '+d.getDate();
 function gastoD(c){const g=+String((c&&c.gastoDia)||'').replace(',','.');return g>0?g:0}
 const pdRow=(c,t)=>{const m=c&&c.porDia&&c.porDia[t];return m&&typeof m==='object'&&Object.values(m).some(v=>String(v).trim()!=='')?m:null};
-const tempHoy=()=>{const d=new Date();d.setHours(12,0,0,0);return tempDe(isoD(d))};
+const FRT={invierno:'Invierno',primavera:'Primavera',verano:'Verano'};
+const frVerDe=y=>(S.frVer&&S.frVer[y])||`${y}-06-22`;
+function frTemp(iso){const y=+iso.slice(0,4),m=+iso.slice(5,7);if(m>=10||m<=2)return'invierno';if(m>=7)return'verano';if(m<=5)return'primavera';return iso>=frVerDe(y)?'verano':'primavera'}
+const tempHoy=()=>{const d=new Date();d.setHours(12,0,0,0);return frTemp(isoD(d))};
 function pdHas(c){return!!pdRow(c,tempHoy())}
 function pdHoy(c){const m=pdRow(c,tempHoy());if(!m)return null;const v=+String(m[todayK()]||'').replace(',','.');return v>0?v:0}
 const pdTxt=c=>{const m=pdRow(c,tempHoy());return m?SEM.filter(k=>String(m[k]||'').trim()!=='').map(k=>DIASN[k].slice(0,2)+' '+m[k]).join(' · '):''};
@@ -762,12 +767,14 @@ if(e.target.closest('#calAdd')){const v=$('#calD').value;if(!v){$('#calD').focus
 const pd=e.target.closest('[data-perd]');if(pd){const ps=((S.cal&&S.cal.periodos)||[]).filter(p=>p.id!==pd.dataset.perd);ref.set({periodos:ps},{merge:true}).catch(fail);return}
 if(e.target.closest('#perAdd')){const a=$('#perD').value,b=$('#perH').value;if(!a){$('#perD').focus();return}if(!b||b<a){$('#perH').focus();toast('Pon la fecha de fin');return}const ps=[...((S.cal&&S.cal.periodos)||[]),{id:'p'+uid(),desde:a,hasta:b,tipo:$('#perT').value,nota:$('#perN').value.trim().slice(0,80)}];ref.set({periodos:ps},{merge:true}).then(()=>{$('#perD').value='';$('#perH').value='';$('#perN').value='';toast('Guardado')}).catch(fail)}});
 function rPD(){const L=S.cat.filter(c=>c.porDia&&typeof c.porDia==='object').sort((a,b)=>tipoIdx(provOf(a.prov))-tipoIdx(provOf(b.prov))||norm(a.nombre).localeCompare(norm(b.nombre)));const th=tempHoy();
-const row=(c,t)=>{const id=esc(c.id),m=(c.porDia&&c.porDia[t]&&typeof c.porDia[t]==='object')?c.porDia[t]:{};return`<div class="pdt"><span class="pdl${t===th?' on':''}">${t==='invierno'?'Invierno':'Verano'}</span><div class="pdd">${TEMP[t].map(k=>`<label><span>${DIASN[k].slice(0,2)}</span><input type="text" inputmode="decimal" data-pd="${id}" data-tp="${t}" data-dk="${k}" value="${esc(m[k]||'')}" aria-label="${t==='invierno'?'Invierno':'Verano'}, ${DIASN[k]}: ${esc(c.nombre)}"></label>`).join('')}</div></div>`};
-if(!busy('#pdList'))$('#pdList').innerHTML=L.length?L.map(c=>`<div class="pdr"><div class="pdn"><b>${esc(c.nombre)}</b> <span class="meta">${esc(provName(c.prov))}${c.cant?' · normal: '+esc(c.cant):''}</span><button type="button" class="btn sm ghost" data-pdq="${esc(c.id)}" style="margin-left:auto">${S.confirm==='pdq'+c.id?'¿Quitar?':'Quitar'}</button></div>${row(c,'invierno')}${row(c,'verano')}</div>`).join(''):'<p class="soft">Ninguno todavía.</p>';
+const row=(c,t)=>{const id=esc(c.id),m=(c.porDia&&c.porDia[t]&&typeof c.porDia[t]==='object')?c.porDia[t]:{};return`<div class="pdt"><span class="pdl${t===th?' on':''}">${FRT[t]}</span><div class="pdd">${SEM.map(k=>`<label><span>${DIASN[k].slice(0,2)}</span><input type="text" inputmode="decimal" data-pd="${id}" data-tp="${t}" data-dk="${k}" value="${esc(m[k]||'')}" aria-label="${FRT[t]}, ${DIASN[k]}: ${esc(c.nombre)}"></label>`).join('')}</div></div>`};
+const hoy=new Date();const yv=hoy.getMonth()>=9?hoy.getFullYear()+1:hoy.getFullYear();if(!busy('#frVer')){$('#frVer').value=frVerDe(yv);$('#frVer').dataset.y=yv}
+if(!busy('#pdList'))$('#pdList').innerHTML=L.length?L.map(c=>`<div class="pdr"><div class="pdn"><b>${esc(c.nombre)}</b> <span class="meta">${esc(provName(c.prov))}${c.cant?' · normal: '+esc(c.cant):''}</span><button type="button" class="btn sm ghost" data-pdq="${esc(c.id)}" style="margin-left:auto">${S.confirm==='pdq'+c.id?'¿Quitar?':'Quitar'}</button></div>${row(c,'invierno')}${row(c,'primavera')}${row(c,'verano')}</div>`).join(''):'<p class="soft">Ninguno todavía.</p>';
 if(!busy('#pdSel')){const ids=new Set(L.map(c=>c.id));$('#pdSel').innerHTML='<option value="">Elige un producto…</option>'+S.cat.filter(c=>!ids.has(c.id)).sort((a,b)=>tipoIdx(provOf(a.prov))-tipoIdx(provOf(b.prov))||norm(provName(a.prov)).localeCompare(norm(provName(b.prov)))||norm(a.nombre).localeCompare(norm(b.nombre))).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)} (${esc(provName(c.prov))})</option>`).join('')}}
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='frVer'||!isAdmin()||!S.db||!t.value)return;const y=t.value.slice(0,4);S.db.doc('config/general').set({frVerano:{[y]:t.value}},{merge:true}).then(()=>toast('Guardado: el verano de '+y+' empieza el '+t.value.split('-').reverse().join('/'))).catch(fail)});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.pd||!isAdmin()||!S.db)return;const v=t.value.trim().replace(/[^\d.,]/g,'');t.value=v;S.db.doc('catalogo/'+t.dataset.pd).set({porDia:{[t.dataset.tp]:{[t.dataset.dk]:v}}},{merge:true}).catch(fail)});
 document.addEventListener('click',e=>{if(!e.target.closest('#v-ajustes')||!isAdmin()||!S.db)return;
-if(e.target.closest('#pdAdd')){const id=$('#pdSel').value;if(!id)return;S.db.doc('catalogo/'+id).set({porDia:{invierno:{},verano:{}}},{merge:true}).then(()=>toast('Añadido: ponle las cantidades de cada día')).catch(fail);return}
+if(e.target.closest('#pdAdd')){const id=$('#pdSel').value;if(!id)return;S.db.doc('catalogo/'+id).set({porDia:{invierno:{},primavera:{},verano:{}}},{merge:true}).then(()=>toast('Añadido: ponle las cantidades de cada día')).catch(fail);return}
 const q=e.target.closest('[data-pdq]');if(q){const id=q.dataset.pdq;if(S.confirm!=='pdq'+id){S.confirm='pdq'+id;rPD();setTimeout(()=>{if(S.confirm==='pdq'+id){S.confirm=null;rPD()}},4000);return}S.confirm=null;S.db.doc('catalogo/'+id).set({porDia:firebase.firestore.FieldValue.delete()},{merge:true}).catch(fail)}});
 function rAjustes(){const adm=isAdmin();$('#ajLock').hidden=adm;$('#ajBody').hidden=!adm;$('#lockNow').hidden=!(adm&&S.pinH);if(!adm)return;rCal();rPD();if(!busy('#jwList')){const J=(S.jw||[]).slice();while(J.length<2)J.push({n:'',t:''});$('#jwList').innerHTML=J.map(impRow).join('')}$('#ntfyT').textContent=S.ntfy||'(sin configurar)';
 $('#pinState').textContent=S.pinH?'Hay clave puesta. Para cambiarla, escribe la nueva y toca Guardar.':'Todavía no hay clave, así que ahora mismo cualquiera puede entrar en Ajustes. Pon una.';
@@ -896,7 +903,7 @@ sub(db.collection('catalogo'),null,s=>{S.cat=docs(s);S.got.c=true;render()});
 sub(db.collection('proveedores'),null,s=>{S.provs=docs(s);S.got.v=true;render()});
 sub(db.collection('envios').orderBy('ts','desc').limit(100),()=>db.collection('envios'),s=>{S.envios=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.e=true;render()});
 try{db.doc('config/admin').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pinH=(x&&x.pin)||null;if(S.pinH||!(s.metadata&&s.metadata.fromCache))S.pinLoaded=true;render()},()=>{})}catch(e){}
-try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
+try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];S.frVer=(x&&x.frVerano&&typeof x.frVerano==='object')?x.frVerano:{};if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
 try{db.doc('config/cocina').onSnapshot(s=>{S.coc=s.exists?s.data():null;S.got.co=true;render()},()=>{S.got.co=true;render()})}catch(e){}
 try{db.doc('config/calendario').onSnapshot(s=>{S.cal=s.exists?s.data():null;render()},()=>{})}catch(e){}}
 
