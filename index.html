@@ -244,6 +244,9 @@ details.done summary{font-weight:700;cursor:pointer;min-height:44px;display:flex
 .cath .ct,.cath .chips{margin:0}
 .ctp{font:700 15px/1.2 'Atkinson Hyperlegible',sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--onpur);background:var(--pur);border-radius:8px;padding:6px 10px;margin:28px 0 0}.ctp:first-child{margin-top:4px}
 .pdr{padding:10px 0;border-top:1px solid var(--rule)}.pdr:first-child{border-top:0}.pdn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pdt{margin-top:8px}.pdl{display:block;font-size:13px;font-weight:700;color:var(--soft);margin-bottom:2px}.pdl.on{color:var(--ink)}.pdl.on::after{content:' · ahora';font-weight:400}.pdd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.pdd label{display:grid;gap:2px;text-align:center;font-size:12px;font-weight:700;color:var(--soft)}.pdd input{text-align:center;padding-inline:2px!important;min-width:0}
+.ptabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.ptab{flex:1 1 auto;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--pur);background:var(--panel);color:var(--pur);font-weight:700;font-size:15px;white-space:nowrap}.ptab[aria-selected=true]{background:var(--pur);color:var(--onpur)}
+.pprovs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;margin-bottom:4px;scrollbar-width:thin}.pch{flex:none;white-space:nowrap}
+.pbad{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:#e5484d;color:#fff;font-size:13px;line-height:1;margin-left:6px;padding:0 6px}
 .cgs{margin:12px 0 0;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pur)}
 .cg{font:700 21px/1.2 Kalam,cursive;color:var(--soft);margin:20px 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .ci{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1.5px solid var(--rule)}
@@ -575,7 +578,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const LUG={nevera:'Fresco',congelador:'Congelador'};
 const TIPOS={compra:'Compra',tarea:'Tarea',averia:'Avería',incidencia:'Incidencia',importante:'Aviso importante'};
 const VIEWS=['stock','cocina','voz','avisos','pedido','novedades','ajustes'];
-const S={db:null,prods:[],avisos:[],movs:[],notas:[],pers:[],cfgV:false,got:{},msg:'',quien:LS.get('of_quien',''),seen:LS.get('of_seen',0),tipo:'compra',filtro:'todo',edit:null,confirm:null,doneOpen:false,prev:null,dict:null,noDict:false,listen:false,dstate:'idle',target:'av',lang:LS.get('of_lang','es'),sample:null,vzBusy:false,vzRes:null,cat:[],provs:[],envios:[],pview:LS.get('of_pview','genero'),pq:'',waProv:null,openDet:new Set(),nf:[],fBusy:false};
+const S={db:null,prods:[],avisos:[],movs:[],notas:[],pers:[],cfgV:false,got:{},msg:'',quien:LS.get('of_quien',''),seen:LS.get('of_seen',0),tipo:'compra',filtro:'todo',edit:null,confirm:null,doneOpen:false,prev:null,dict:null,noDict:false,listen:false,dstate:'idle',target:'av',lang:LS.get('of_lang','es'),sample:null,vzBusy:false,vzRes:null,cat:[],provs:[],envios:[],pview:LS.get('of_pview','genero'),pq:'',waProv:null,openDet:new Set(),nf:[],fBusy:false,ptab:LS.get('of_ptab','super'),pprov:LS.get('of_pprov',{})||{}};
 const GEN=['Quesos','Carnes y embutidos','Panes','Frutas y verduras','Hierbas y especias','Lácteos y huevos','Salsas','Conservas y snacks','Aceites y básicos','Congelados y precocinados','Bebidas','Aguas y refrescos','Cervezas y sidra','Vinos','Licores y destilados','Material de barra','Limpieza','Papel y consumibles','Packaging'];
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const provOf=id=>S.provs.find(p=>p.id===id);
@@ -717,11 +720,22 @@ if(S.pview==='proveedor'){const ids=[...provsSorted().map(p=>p.id),...[...new Se
 else{const gs=[...new Set(items.map(c=>c.genero||'Otros'))].sort((a,b)=>genIdx(a)-genIdx(b)||a.localeCompare(b));out=gs.map(g=>[g,items.filter(c=>(c.genero||'Otros')===g).sort((a,b)=>norm(a.nombre).localeCompare(norm(b.nombre)))])}
 return out.filter(x=>x[1].length)}
 function rCat(){document.querySelectorAll('[data-pv]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.pv===S.pview));if(busy('#catBody'))return;const b=$('#catBody');if(!S.got.c||!S.got.v){b.innerHTML=wait();return}
+if(S.pview==='proveedor'&&!norm(S.pq)&&S.cat.length){b.innerHTML=provTabs();const x=b.querySelector('.pch[aria-pressed=true]');if(x&&S.pScroll){S.pScroll=false;x.scrollIntoView({block:'nearest',inline:'center'})}return}
 const g=catGroups();if(!g.length){b.innerHTML=`<p class="soft">${S.cat.length?'Nada coincide con la búsqueda.':'La lista de pedidos está vacía. Añade productos en Ajustes.'}</p>`;return}
-let h='',lastT='';const pv=S.pview==='proveedor';for(const[k,v]of g){const n=v.filter(c=>c.pedir).length;if(pv){const t=tipoP(provOf(v[0].prov));if(t!==lastT){h+=`<h3 class="ctp">${esc(TIPOP[t])}</h3>`;lastT=t}}h+=`<h4 class="cg"><span>${esc(k)}</span>${n?`<span class="cnt2">${n} para pedir</span>`:''}</h4>`;let lastG=null;
+b.innerHTML=catHtml(g,S.pview==='proveedor',true)}
+function catHtml(g,pv,tipos){let h='',lastT='';for(const[k,v]of g){const n=v.filter(c=>c.pedir).length;if(pv&&tipos){const t=tipoP(provOf(v[0].prov));if(t!==lastT){h+=`<h3 class="ctp">${esc(TIPOP[t])}</h3>`;lastT=t}}h+=`<h4 class="cg"><span>${esc(k)}</span>${n?`<span class="cnt2">${n} para pedir</span>`:''}</h4>`;let lastG=null;
 for(const c of v){if(pv&&(c.genero||'')!==lastG){lastG=c.genero||'';if(lastG)h+=`<p class="cgs">${esc(lastG)}</p>`}const on=!!c.pedir,id=esc(c.id);const sub=[pv?'':provName(c.prov),pdHas(c)?(pdHoy(c)>0?'hoy tiene que haber '+fmt(pdHoy(c)):'hoy no se pide')+' · '+pdTxt(c):gastoD(c)&&!dirU(objN(c))?'fresco · se gastan '+fmt(gastoD(c))+' al día':'',c.cant&&!pdHas(c)?(dirU(objN(c))?'se pide por '+(/^kg|^kilo/i.test(objN(c).u)?'kilos':'sacos')+' (normal '+c.cant+')':'debe haber: '+c.cant):'',on&&c.hay!=null?'había '+fmt(c.hay):'',c.nota||'',on&&c.porP?'pide '+c.porP:''].filter(Boolean).join(' · ');
 h+=`<div class="ci${on?' on':''}"><button type="button" class="cib" data-a="falta" data-c="${id}" aria-pressed="${on}"><span class="box" aria-hidden="true"></span><span class="cin">${esc(c.nombre)}</span><span class="cis">${esc(sub)}</span></button>${on?`<input type="text" class="ciq" id="q-${id}" data-cq="${id}" value="${esc(c.cantP||'')}" placeholder="cantidad" aria-label="Cantidad de ${esc(c.nombre)}">`:''}${!on&&S.cntId===c.id?cntPanel(c):''}</div>`}}
-b.innerHTML=h}
+return h}
+const PT={super:'Súper',comida:'Comida',bebida:'Bebida',otros:'Limpieza'};
+const pCorto=p=>String((p&&p.nombre)||'').split(/ \/ | \(|, /)[0];
+function provTabs(){const ps=provsSorted().filter(p=>S.cat.some(c=>c.prov===p.id));const tabs=Object.keys(TIPOP).filter(t=>ps.some(p=>tipoP(p)===t));const cnt=id=>S.cat.filter(c=>c.prov===id&&c.pedir).length;
+let t=S.ptab;if(t!=='*'&&!tabs.includes(t))t=tabs[0]||'*';const bad=n=>n?`<span class="pbad">${n}</span>`:'';
+let h=`<div class="ptabs" role="tablist" aria-label="Tipo de proveedor">${tabs.map(k=>`<button type="button" class="ptab" role="tab" aria-selected="${k===t}" data-ptab="${k}">${esc(PT[k]||TIPOP[k])}${bad(ps.filter(p=>tipoP(p)===k).reduce((a,p)=>a+cnt(p.id),0))}</button>`).join('')}<button type="button" class="ptab" role="tab" aria-selected="${t==='*'}" data-ptab="*">Todos</button></div>`;
+if(t==='*')return h+catHtml(catGroups(),true,true);
+const L=ps.filter(p=>tipoP(p)===t);let pid=(S.pprov||{})[t];if(!L.some(p=>p.id===pid))pid=L[0].id;
+h+=`<div class="pprovs" aria-label="Proveedores">${L.map(p=>`<button type="button" class="chip pch" aria-pressed="${p.id===pid}" data-pprov="${esc(p.id)}" data-pt="${t}" title="${esc(p.nombre||'')}">${esc(pCorto(p))}${bad(cnt(p.id))}</button>`).join('')}</div>`;
+return h+catHtml([[provName(pid),S.cat.filter(c=>c.prov===pid).sort(byGen)]],true,false)}
 function objN(c){const v=String((c&&c.cant)||'').trim();const m=v.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);if(!m||/^en\b/i.test(m[2]))return null;return{n:+m[1].replace(',','.'),u:m[2].trim()}}
 function plu(u,n){const sg={barriles:'barril',cartones:'cartón',cajas:'caja',botes:'bote',sacos:'saco',paquetes:'paquete',bolsas:'bolsa',latas:'lata',botellas:'botella',unidades:'unidad',packs:'pack'};const pl={barril:'barriles','cartón':'cartones',caja:'cajas',bote:'botes',saco:'sacos',paquete:'paquetes',bolsa:'bolsas',lata:'latas',botella:'botellas',unidad:'unidades',pack:'packs'};const s=sg[u.toLowerCase()]||u;return n===1?s:(pl[s.toLowerCase()]||u)}
 const TEMP={invierno:['jueves','viernes','sabado','domingo'],verano:['lunes','martes','miercoles','jueves','viernes']};
@@ -1009,6 +1023,7 @@ if(ds.pf){const prid=e.target.closest('.pvr')?.dataset.pr;const v=e.target.value
 const f=ds.f;const pid=e.target.closest('.pe')?.dataset.p;if(!f||!pid)return;let v=e.target.value.trim();if(f==='minimo')v=num(v);if(f==='nombre'&&!v)return;writeProd(pid,{[f]:v})});
 document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList)return;if(t.classList.contains('done'))S.doneOpen=t.open;else if(t.classList.contains('ced')){const pid=t.dataset.pr;if(t.open)S.openDet.add(pid);else S.openDet.delete(pid)}},true);
 $('#catQ').addEventListener('input',e=>{S.pq=e.target.value;rCat()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-ptab]');if(t){S.ptab=t.dataset.ptab;LS.set('of_ptab',S.ptab);S.pScroll=true;rCat();return}const p=e.target.closest('[data-pprov]');if(p){S.pprov=Object.assign({},S.pprov,{[p.dataset.pt]:p.dataset.pprov});LS.set('of_pprov',S.pprov);S.pScroll=true;rCat()}});
 $('#waTxt').addEventListener('input',updWa);$('#waTel').addEventListener('input',updWa);
 $('#waCopy').addEventListener('click',()=>{copyText($('#waTxt').value,null);if(S.waProv)logEnvio(S.waProv,'copiado',marked(S.waProv))});
 $('#waGo').addEventListener('click',waSent);
