@@ -7,7 +7,11 @@ por ntfy:
      para los jefes, la parte ntfy del aviso importante y las pruebas.
   2. Los avisos para el equipo (avisos con eq = 'pend'), pero solo cuando el
      equipo está trabajando: un día que se abre según el Calendario y a partir
-     de la hora de entrada de esa temporada (invierno o verano).
+     de la hora de entrada. Cada aviso va a su sitio según "area":
+     cocina (tema ntfyEq, hora de entrada de cocina), sala (tema ntfySala,
+     hora de entrada de sala de ese día) o ambos.
+  3. El recordatorio del pan (recPan): a su hora, la noche antes de cada día
+     que se abre, una vez al día.
 """
 import json
 import sys
@@ -127,6 +131,42 @@ def en_turno(cfg, cal, now):
     return abre(cal, now) and now >= hora_entrada(cfg, cal, now)
 
 
+def hhmm(h):
+    try:
+        a, b = [int(x) for x in str(h).split(":")]
+        if 0 <= a < 24 and 0 <= b < 60:
+            return f"{a:02d}:{b:02d}"
+    except Exception:
+        pass
+    return None
+
+
+def hora_sala(cfg, cal, d):
+    """Hora de entrada de sala ese día (por temporada y día de la semana)."""
+    tp = "verano" if temp_de(cal, d.strftime("%Y-%m-%d")) == "verano" else "invierno"
+    hs = ((cfg.get("horaSala") or {}).get(tp)) or {}
+    h = hhmm(hs.get(DIAS[d.weekday()]))
+    if not h:
+        vals = sorted(x for x in (hhmm(v) for v in hs.values()) if x)
+        h = vals[0] if vals else None
+    if not h:
+        return hora_entrada(cfg, cal, d)
+    hh, mm = [int(x) for x in h.split(":")]
+    return d.replace(hour=hh, minute=mm, second=0, microsecond=0)
+
+
+def en_turno_sala(cfg, cal, now):
+    return abre(cal, now) and now >= hora_sala(cfg, cal, now)
+
+
+def lineas_de(avs):
+    out = []
+    for a in avs:
+        f = a.get("fotos") or []
+        out.append("• " + (a.get("texto") or "") + (f" (📷 {len(f)})" if f else ""))
+    return out
+
+
 # ---------- trabajo ----------
 def main():
     now = datetime.now(TZ)
@@ -149,30 +189,67 @@ def main():
             errores += 1
             print("ERROR cola", mid, e, file=sys.stderr)
 
-    # 2. Avisos para el equipo
-    topic = cfg.get("ntfyEq")
-    if topic:
-        pend = [a for a in query_eq_pend() if a.get("estado") != "hecho"]
-        turno = en_turno(cfg, cal, now)
-        print(f"avisos pendientes para el equipo: {len(pend)} · en turno: {turno} · {now:%A %d/%m %H:%M}")
-        if pend and turno:
-            pend.sort(key=lambda a: a.get("ts") or 0)
-            lineas = []
-            for a in pend:
-                f = a.get("fotos") or []
-                lineas.append("• " + (a.get("texto") or "") + (f" (📷 {len(f)})" if f else ""))
-            n = len(pend)
+    # 2. Avisos para el equipo (cocina y sala)
+    pend = [a for a in query_eq_pend() if a.get("estado") != "hecho"]
+    pend.sort(key=lambda a: a.get("ts") or 0)
+    areas = {
+        "C": {"topic": cfg.get("ntfyEq"), "turno": en_turno(cfg, cal, now), "campo": "eqC",
+              "uno": "Tienes un aviso en la app de cocina, ábrela", "varios": "Tienes {n} avisos en la app de cocina, ábrela"},
+        "S": {"topic": cfg.get("ntfySala"), "turno": en_turno_sala(cfg, cal, now), "campo": "eqS",
+              "uno": "Tienes un aviso de sala en la app de O Funil, ábrela", "varios": "Tienes {n} avisos de sala en la app de O Funil, ábrela"},
+    }
+
+    def partes(a):
+        ar = a.get("area") or "cocina"
+        return [k for k, ok in (("C", ar in ("cocina", "ambos")), ("S", ar in ("sala", "ambos"))) if ok]
+
+    hecho = {a["_id"]: set() for a in pend}
+    for k, A in areas.items():
+        avs = [a for a in pend if k in partes(a) and a.get(A["campo"]) != "ok"]
+        for a in pend:
+            if k in partes(a) and a.get(A["campo"]) == "ok":
+                hecho[a["_id"]].add(k)
+        print(f"[{k}] pendientes: {len(avs)} · tema: {'sí' if A['topic'] else 'no'} · en turno: {A['turno']} · {now:%A %d/%m %H:%M}")
+        if not (avs and A["topic"] and A["turno"]):
+            continue
+        n = len(avs)
+        try:
+            ntfy({"topic": A["topic"], "title": A["uno"] if n == 1 else A["varios"].format(n=n),
+                  "message": ("\n".join(lineas_de(avs)))[:3500] + "\n\nToca aquí para abrir la app.",
+                  "tags": ["clipboard"], "priority": 4, "click": APP + "#avisos"})
+            for a in avs:
+                patch("avisos/" + a["_id"], {A["campo"]: {"stringValue": "ok"}, A["campo"] + "Ts": {"integerValue": str(now_ms)}},
+                      [A["campo"], A["campo"] + "Ts"])
+                hecho[a["_id"]].add(k)
+            print(f"[{k}] avisos enviados:", n)
+        except Exception as e:
+            errores += 1
+            print("ERROR equipo", k, e, file=sys.stderr)
+    for a in pend:
+        if set(partes(a)) <= hecho[a["_id"]]:
             try:
-                ntfy({"topic": topic,
-                      "title": "Tienes un aviso en la app de cocina, ábrela" if n == 1 else f"Tienes {n} avisos en la app de cocina, ábrela",
-                      "message": ("\n".join(lineas))[:3500] + "\n\nToca aquí para abrir la app.",
-                      "tags": ["clipboard"], "priority": 4, "click": APP + "#avisos"})
-                for a in pend:
-                    patch("avisos/" + a["_id"], {"eq": {"stringValue": "ok"}, "eqTs": {"integerValue": str(now_ms)}}, ["eq", "eqTs"])
-                print("avisos enviados al equipo:", n)
+                patch("avisos/" + a["_id"], {"eq": {"stringValue": "ok"}, "eqTs": {"integerValue": str(now_ms)}}, ["eq", "eqTs"])
             except Exception as e:
                 errores += 1
-                print("ERROR equipo", e, file=sys.stderr)
+                print("ERROR eq ok", a["_id"], e, file=sys.stderr)
+
+    # 3. Recordatorio del pan (la noche antes de cada día que se abre)
+    rp = cfg.get("recPan") or {}
+    if rp.get("on") and rp.get("topic"):
+        h = hhmm(rp.get("hora")) or "23:00"
+        t0 = now.replace(hour=int(h[:2]), minute=int(h[3:]), second=0, microsecond=0)
+        hoy = now.strftime("%Y-%m-%d")
+        man = (now + timedelta(days=1)).replace(hour=12, minute=0, second=0, microsecond=0)
+        if now >= t0 and cfg.get("recPanDia") != hoy and abre(cal, man):
+            dn = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"][man.weekday()]
+            try:
+                ntfy({"topic": rp["topic"], "title": rp.get("texto") or "Acuérdate del pedido de pan",
+                      "message": f"Mañana, {dn} {man.day}, abrimos.", "tags": ["bread"], "priority": 4})
+                patch("config/general", {"recPanDia": {"stringValue": hoy}}, ["recPanDia"])
+                print("recordatorio del pan enviado")
+            except Exception as e:
+                errores += 1
+                print("ERROR recordatorio", e, file=sys.stderr)
 
     # Marca de vida, para que la app sepa que el mensajero funciona
     try:
