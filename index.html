@@ -333,7 +333,7 @@ details.done summary{font-weight:700;cursor:pointer;min-height:44px;display:flex
 </section>
 
 <style>
-@media(max-width:430px){nav.tabs button{font-size:11px;letter-spacing:-.03em;padding-inline:0}}@media(max-width:360px){nav.tabs button{font-size:10.5px}}
+@media(max-width:430px){nav.tabs button[data-v]{font-size:10px;letter-spacing:-.04em;padding-inline:0}}@media(max-width:360px){nav.tabs button[data-v]{font-size:9px}}
 .cog{display:grid;gap:16px}
 @media(min-width:900px){.cog{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 .cohd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -352,8 +352,18 @@ details.done summary{font-weight:700;cursor:pointer;min-height:44px;display:flex
 .ltb.on .lk::after{content:"✓"}
 .ltb .lw{grid-column:2;font-size:13px;font-weight:400;color:var(--soft)}
 .ltb .lw.q{color:var(--red);font-weight:700}
+.lbar{height:10px;border-radius:5px;background:var(--frame);overflow:hidden;margin:8px 0}.lbar span{display:block;height:100%;background:var(--ok);border-radius:5px}
+.lok{background:var(--ok2);color:var(--ok);font-weight:700;border-radius:10px;padding:10px 12px;margin:8px 0}.lko{background:var(--red2);color:var(--red);font-weight:700;border-radius:10px;padding:10px 12px;margin:8px 0}
+.lcats .chip{min-height:42px}.lcats .cnt2{margin-left:4px}
+.lgrid{display:grid;gap:16px}@media(min-width:900px){.lgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.ltx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.45;margin-top:8px}.ltx.cut{max-height:8.7em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.lent .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.lcat{font-size:13px;font-weight:700;color:var(--pur)}
 .coed textarea{width:100%}
 </style>
+<section id="v-libreta" hidden>
+  <div class="vh"><h2 class="vt">Libreta</h2><span class="meta">Lo que queda siempre: recetas, pinchos y pulgas que funcionaron</span></div>
+  <div id="libBody"><p class="soft">Cargando…</p></div>
+</section>
 <section id="v-cocina" hidden>
   <div class="vh"><h2 class="vt">Cocina</h2><span class="meta">Limpieza, pulgas, pintxos y notas de la nevera</span></div>
   <div id="coBody"><p class="soft">Cargando…</p></div>
@@ -523,7 +533,7 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
 </main>
 
 <style>
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:linear-gradient(0deg,var(--sb),var(--sa));padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:linear-gradient(0deg,var(--sb),var(--sa));padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
 nav.tabs button{position:relative;background:none;border:0;color:#cfcbd8;font-weight:700;font-size:13px;min-height:60px;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav.tabs svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:#fff}
@@ -539,6 +549,7 @@ nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:0;le
 <nav class="tabs" aria-label="Secciones">
   <button type="button" data-v="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Stock</button>
   <button type="button" data-v="cocina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 13l2 2 4-4"/></svg>Cocina</button>
+  <button type="button" data-v="libreta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1z"/><path d="M5 17a2 2 0 0 1 2-2h12M9 7h6"/></svg>Libreta</button>
   <button type="button" data-v="voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voz</button>
   <button type="button" data-v="avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0"/></svg>Avisos<span class="bd" hidden></span></button>
   <button type="button" data-v="pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h2l2.5 11h10L20 8H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Pedido<span class="bd" hidden></span></button>
@@ -618,8 +629,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const LUG={nevera:'Fresco',congelador:'Congelador'};
 const TIPOS={compra:'Compra',tarea:'Tarea',averia:'Avería',incidencia:'Incidencia',importante:'Aviso importante'};
-const VIEWS=['stock','cocina','voz','avisos','pedido','novedades','ajustes'];
-const S={db:null,prods:[],avisos:[],movs:[],notas:[],pers:[],cfgV:false,got:{},msg:'',quien:LS.get('of_quien',''),seen:LS.get('of_seen',0),tipo:'compra',filtro:'todo',edit:null,confirm:null,doneOpen:false,prev:null,dict:null,noDict:false,listen:false,dstate:'idle',target:'av',lang:LS.get('of_lang','es'),sample:null,vzBusy:false,vzRes:null,cat:[],provs:[],envios:[],pview:LS.get('of_pview','genero'),pq:'',waProv:null,openDet:new Set(),nf:[],fBusy:false,ptab:LS.get('of_ptab','super'),pprov:LS.get('of_pprov',{})||{}};
+const VIEWS=['stock','cocina','libreta','voz','avisos','pedido','novedades','ajustes'];
+const S={db:null,prods:[],avisos:[],movs:[],notas:[],pers:[],cfgV:false,got:{},msg:'',quien:LS.get('of_quien',''),seen:LS.get('of_seen',0),tipo:'compra',filtro:'todo',edit:null,confirm:null,doneOpen:false,prev:null,dict:null,noDict:false,listen:false,dstate:'idle',target:'av',lang:LS.get('of_lang','es'),sample:null,vzBusy:false,vzRes:null,cat:[],provs:[],envios:[],pview:LS.get('of_pview','genero'),pq:'',waProv:null,openDet:new Set(),nf:[],fBusy:false,ptab:LS.get('of_ptab','super'),pprov:LS.get('of_pprov',{})||{},lib:[],libC:null,libCat:LS.get('of_libCat',''),libQ:'',libEd:null,libOpen:new Set(),lBusy:false};
 const GEN=['Quesos','Carnes y embutidos','Panes','Frutas y verduras','Hierbas y especias','Lácteos y huevos','Salsas','Conservas y snacks','Aceites y básicos','Congelados y precocinados','Bebidas','Aguas y refrescos','Cervezas y sidra','Vinos','Licores y destilados','Material de barra','Limpieza','Papel y consumibles','Packaging'];
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const provOf=id=>S.provs.find(p=>p.id===id);
@@ -651,7 +662,7 @@ function show(){const v=view();for(const x of VIEWS)$('#v-'+x).hidden=x!==v;docu
 function busy(sel){const c=$(sel),a=document.activeElement;return!!(c&&a&&c.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
 function groups(){const m=new Map();for(const p of [...S.prods].sort(byOrd)){const g=p.grupo||'Otros';if(!m.has(g))m.set(g,[]);m.get(g).push(p)}return m}
 
-function render(){badges();eqVer();$('#who').textContent=S.quien?'Apunta: '+S.quien:'¿Quién eres?';const g=$('.gear');const on=!!(S.pinH&&isAdmin());g.classList.toggle('on',on);g.setAttribute('aria-label',on?'Ajustes (modo jefes abierto)':'Ajustes');const v=view();if(v==='stock')rStock();else if(v==='voz')rVoz();else if(v==='avisos')rAvisos();else if(v==='pedido')rPedido();else if(v==='novedades')rNov();else if(v==='cocina')rCoc();else rAjustes()}
+function render(){badges();eqVer();$('#who').textContent=S.quien?'Apunta: '+S.quien:'¿Quién eres?';const g=$('.gear');const on=!!(S.pinH&&isAdmin());g.classList.toggle('on',on);g.setAttribute('aria-label',on?'Ajustes (modo jefes abierto)':'Ajustes');const v=view();if(v==='stock')rStock();else if(v==='voz')rVoz();else if(v==='avisos')rAvisos();else if(v==='pedido')rPedido();else if(v==='novedades')rNov();else if(v==='cocina')rCoc();else if(v==='libreta')rLib();else rAjustes()}
 const wait=()=>`<p class="${S.msg?'note':'soft'}">${esc(S.msg||'Cargando…')}</p>`;
 
 function ctr(p,k){const v=val(p,k),id=esc(p.id);const mid=S.edit===p.id+'|'+k?`<input class="cnt" id="cnt" type="number" inputmode="decimal" step="any" min="0" value="${v==null?'':esc(v)}" aria-label="Conteo de ${esc(p.nombre)} en ${LUG[k]}">`:`<button type="button" class="num${v==null?' e':''}" data-a="c" data-p="${id}" data-k="${k}" aria-label="${LUG[k]}: ${fmt(v)}. Toca para contar">${fmt(v)}</button>`;
@@ -855,6 +866,7 @@ for(const n of S.notas){if(n.ts)it.push({ts:n.ts,por:n.por,t:`dejó una nota de 
 for(const c of S.cat){if(c.pedir&&c.tsP)it.push({ts:c.tsP,por:c.porP,t:`marcó que falta ${c.nombre}${c.cantP?' ('+c.cantP+')':''} · ${provName(c.prov)}`,k:'pedido'})}
 for(const e of S.envios){if(e.ts)it.push({ts:e.ts,por:e.por,t:`${VIA[e.via]||'marcó como pedido'} a ${e.provNombre||''}: ${(e.items||[]).map(x=>x.n+(x.c?' ('+x.c+')':'')).join(', ')}`,k:'pedido'})}
 for(const a of S.avisos){if(a.ts)it.push({ts:a.ts,por:a.por,t:`apuntó ${(TIPOS[a.tipo]||'aviso').toLowerCase()}: “${a.texto}”`,k:'aviso',u:a.urgente});if(a.estado==='hecho'&&a.hechoTs)it.push({ts:a.hechoTs,por:a.hechoPor,t:`marcó como hecho: “${a.texto}”`,k:'aviso'})}
+for(const x of S.lib){if(x.ts)it.push({ts:x.ts,por:x.por,t:`añadió a la libreta (${libCatN(x.cat)}): “${x.titulo}”`,k:'lib'})}
 return it.sort((a,b)=>b.ts-a.ts)}
 const isNew=x=>x.ts>S.seen&&x.por!==S.quien;
 function markSeen(){S.seen=Date.now();LS.set('of_seen',S.seen);render()}
@@ -863,6 +875,46 @@ let it=feed();const nw=it.filter(isNew).length;$('#novSum').textContent=nw?`${nw
 let h='',last='';for(const x of it){const dk=dayKey(x.ts);if(dk!==last){if(last)h+='</ol>';h+=`<h3 class="day">${esc(dayName(x.ts))}</h3><ol class="feed">`;last=dk}h+=`<li class="${isNew(x)?'new':''}${x.u?' urg':''}"><time>${hm(x.ts)}</time><p><b>${esc(x.por||'Alguien')}</b> ${esc(x.t)}</p></li>`}
 b.innerHTML=last?h+'</ol>':'<p class="soft">Todavía no hay movimientos.</p>'}
 
+/* ===== Libreta: lo que queda siempre ===== */
+const LIBCATS=[{id:'pinchos',n:'Pinchos con éxito'},{id:'pulgas',n:'Pulgas con éxito'},{id:'recetas',n:'Recetas importantes'}];
+const libCats=()=>(S.libC&&Array.isArray(S.libC.cats)&&S.libC.cats.length)?S.libC.cats:LIBCATS;
+const libCatN=id=>(libCats().find(c=>c.id===id)||{n:'Sin apartado'}).n;
+function libSync(){const e=S.libEd;if(!e)return;const t=$('#leT'),x=$('#leX'),c=$('#leC');if(t)e.titulo=t.value;if(x)e.texto=x.value;if(c)e.cat=c.value}
+function libItem(x,q){const id=esc(x.id),adm=isAdmin(),op=S.libOpen.has(x.id),cf=S.confirm==='ld'+x.id;const tx=String(x.texto||'');const lng=tx.split('\n').length>5||tx.length>260;
+return`<div class="card lent">${q?`<div class="lcat">${esc(libCatN(x.cat))}</div>`:''}<h3 class="ct" style="margin:0">${esc(x.titulo||'Sin nombre')}</h3>${thumbs(x.fotos)}${tx?`<div class="ltx${lng&&!op?' cut':''}">${esc(tx)}</div>`:''}<p class="meta" style="margin-top:6px">${esc(x.por||'')}${x.ts?' · '+esc(new Date(x.ts).toLocaleDateString('es-ES')):''}${x.editPor?' · cambiado por '+esc(x.editPor)+' el '+esc(new Date(x.editTs).toLocaleDateString('es-ES')):''}</p><div class="acts">${lng?`<button type="button" class="btn sm" data-lo="${id}">${op?'Ver menos':'Ver todo'}</button>`:''}<button type="button" class="btn sm" data-led="${id}">Editar</button>${adm?`<button type="button" class="btn sm ${cf?'warn':'ghost'}" data-ldel="${id}">${cf?'¿Borrar? Toca otra vez':'Borrar'}</button>`:''}</div></div>`}
+function libListHtml(){const q=norm(S.libQ||'').trim();const all=S.lib.slice().sort((a,b)=>String(a.titulo||'').localeCompare(String(b.titulo||''),'es'));const L=q?all.filter(x=>norm((x.titulo||'')+' '+(x.texto||'')).includes(q)):all.filter(x=>x.cat===S.libCat);
+if(!L.length)return`<p class="soft">${q?'No hay nada con esa búsqueda.':'Todavía no hay nada en este apartado. Toca "Añadir" para guardar el primero.'}</p>`;return'<div class="lgrid">'+L.map(x=>libItem(x,!!q)).join('')+'</div>'}
+function rLF(){const e=S.libEd,b=$('#leF');if(!e||!b)return;b.innerHTML=e.fotos.map(f=>`<div class="fth"><img src="${esc(f.mini)}" alt="Foto"><button type="button" class="fx" data-lfx="o:${esc(f.id)}" aria-label="Quitar foto">×</button></div>`).join('')+e.nuevas.map((f,i)=>`<div class="fth"><img src="${f.mini}" alt="Foto nueva ${i+1}"><button type="button" class="fx" data-lfx="n:${i}" aria-label="Quitar foto nueva">×</button></div>`).join('')+(S.lBusy?'<span class="meta">Preparando fotos…</span>':'')}
+async function libFotos(files){const e=S.libEd;if(!e)return;const L=[...files].filter(f=>/^image\//.test(f.type)).slice(0,Math.max(0,6-e.fotos.length-e.nuevas.length));if(!L.length){toast('Máximo 6 fotos');return}S.lBusy=true;rLF();for(const f of L){try{const im=await imgLoad(f);let full=shrink(im,1280,.7);if(full.length>650000)full=shrink(im,1024,.55);if(full.length>650000)full=shrink(im,800,.5);e.nuevas.push({id:uid(),mini:shrink(im,240,.6),full})}catch(err){toast('No se pudo leer una foto')}}S.lBusy=false;rLF()}
+function rLib(force){const b=$('#libBody');if(!S.got.lib||!S.got.libc){b.innerHTML=wait();return}if(!force&&busy('#libBody'))return;libSync();const cats=libCats();if(!cats.some(c=>c.id===S.libCat))S.libCat=cats[0].id;const adm=isAdmin();const cnt=id=>S.lib.filter(x=>x.cat===id).length;const q=(S.libQ||'').trim();
+let h=`<div class="card"><input type="text" enterkeyhint="search" id="libQ" placeholder="Buscar: falafel, pesto, bacon…" value="${esc(S.libQ||'')}" aria-label="Buscar en la libreta"><div class="chips lcats" role="group" aria-label="Apartados" style="margin:10px 0 0">${cats.map(c=>`<button type="button" class="chip" data-lc="${esc(c.id)}" aria-pressed="${!q&&c.id===S.libCat}">${esc(c.n)}<span class="cnt2">${cnt(c.id)}</span></button>`).join('')}</div>`;
+if(S.libCatEd){const ce=S.libCatEd;h+=`<div class="coed" style="margin-top:12px"><label class="lbl" for="lcN">${ce.id?'Nuevo nombre del apartado':'Nombre del apartado nuevo'}</label><input id="lcN" type="text" value="${esc(ce.n||'')}" placeholder="Por ejemplo: Salsas"><div class="crow"><button class="btn" type="button" data-lcx="1">Cancelar</button><button class="btn p" type="button" data-lcs="1" style="margin-left:auto">Guardar</button></div></div>`}
+else if(!S.libEd){h+=`<div class="crow" style="margin-top:12px"><button class="btn p" type="button" data-ladd="1">Añadir a ${esc(libCatN(S.libCat))}</button>${adm?`<button class="btn sm ghost" type="button" data-lcadd="1" style="margin-left:auto">Nuevo apartado</button><button class="btn sm ghost" type="button" data-lcren="1">Cambiar nombre</button>${cnt(S.libCat)?'':`<button class="btn sm ghost" type="button" data-lcdel="1">${S.confirm==='lcdel'?'¿Borrar? Toca otra vez':'Borrar apartado'}</button>`}`:''}</div>`}
+h+='</div>';
+if(S.libEd){const e=S.libEd;h+=`<div class="card coed"><h3 class="ct">${e.isNew?'Añadir a la libreta':'Editar'}</h3><label class="lbl" for="leT">Nombre</label><input id="leT" type="text" maxlength="80" value="${esc(e.titulo)}" placeholder="Por ejemplo: Falafel"><label class="lbl" for="leX" style="margin-top:10px">Receta o notas</label><textarea id="leX" rows="12" placeholder="Ingredientes con cantidades y cómo se hace. Para pinchos y pulgas: qué llevan, cuándo se pusieron y por qué gustaron.">${esc(e.texto)}</textarea><label class="lbl" for="leC" style="margin-top:10px">Apartado</label><select id="leC">${cats.map(c=>`<option value="${esc(c.id)}"${c.id===e.cat?' selected':''}>${esc(c.n)}</option>`).join('')}</select><div class="fotos" id="leF" style="margin-top:10px"></div><label class="btn sm" style="margin-top:8px;cursor:pointer"><input type="file" id="leFile" accept="image/*" multiple hidden>Añadir fotos</label><div class="crow" style="margin-top:12px"><button class="btn" type="button" data-lx="1">Cancelar</button><button class="btn p" type="button" data-lsave="1" style="margin-left:auto">Guardar</button></div></div>`}
+h+=`<div id="libList">${libListHtml()}</div>`;b.innerHTML=h;rLF()}
+function libNew(){if(needWho())return;S.libEd={id:uid(),isNew:true,cat:S.libCat,titulo:'',texto:'',fotos:[],nuevas:[],borrar:[]};rLib(true);setTimeout(()=>{const t=$('#leT');if(t){t.focus();t.scrollIntoView({block:'center'})}},0)}
+function libEdit(id){if(needWho())return;const x=S.lib.find(v=>v.id===id);if(!x)return;S.libEd={id:x.id.replace(/^lib_/,''),isNew:false,cat:x.cat,titulo:x.titulo||'',texto:x.texto||'',fotos:(x.fotos||[]).slice(),nuevas:[],borrar:[]};rLib(true);setTimeout(()=>{const t=$('#leT');if(t)t.scrollIntoView({block:'center'})},0)}
+function libSave(){if(needWho())return;if(S.lBusy){toast('Espera, se están preparando las fotos');return}libSync();const e=S.libEd;if(!e)return;const titulo=e.titulo.trim().slice(0,80),texto=e.texto.replace(/\r/g,'').trim().slice(0,8000);if(!titulo){$('#leT').focus();toast('Ponle un nombre');return}
+const now=Date.now(),b=S.db.batch();for(const f of e.nuevas)b.set(S.db.doc('config/foto_'+f.id),{d:f.full,lib:e.id,ts:now});for(const fid of e.borrar)b.delete(S.db.doc('config/foto_'+fid));
+const d={tipo:'lib',cat:e.cat,titulo,texto,fotos:[...e.fotos,...e.nuevas.map(f=>({id:f.id,mini:f.mini}))]};if(e.isNew)Object.assign(d,{por:S.quien,ts:now});else Object.assign(d,{editPor:S.quien,editTs:now});b.set(S.db.doc('config/lib_'+e.id),d,{merge:true});
+b.commit().then(()=>toast('Guardado en la libreta')).catch(fail);S.libCat=e.cat;LS.set('of_libCat',e.cat);S.libEd=null;rLib(true)}
+function libDel(id){const x=S.lib.find(v=>v.id===id);if(!x)return;twoTap('ld'+id,()=>{const b=S.db.batch();for(const f of x.fotos||[])b.delete(S.db.doc('config/foto_'+f.id));b.delete(S.db.doc('config/'+id));b.commit().then(()=>toast('Borrado de la libreta')).catch(fail)})}
+function libCatSave(){const n=($('#lcN').value||'').trim().slice(0,40);if(!n){$('#lcN').focus();return}const cats=libCats().map(c=>({...c}));const ce=S.libCatEd;if(ce.id){const c=cats.find(c=>c.id===ce.id);if(c)c.n=n}else{const id=tkey(n)+'-'+uid().slice(0,4);cats.push({id,n});S.libCat=id;LS.set('of_libCat',id)}S.libC={...(S.libC||{}),cats};S.db.doc('config/libreta').set({cats},{merge:true}).then(()=>toast('Apartado guardado')).catch(fail);S.libCatEd=null;rLib(true)}
+document.addEventListener('input',e=>{if(e.target.id!=='libQ')return;S.libQ=e.target.value;document.querySelectorAll('[data-lc]').forEach(c=>c.setAttribute('aria-pressed',String(!S.libQ.trim()&&c.dataset.lc===S.libCat)));const l=$('#libList');if(l)l.innerHTML=libListHtml()});
+document.addEventListener('change',e=>{if(e.target.id==='leFile'){libFotos(e.target.files);e.target.value=''}});
+document.addEventListener('click',e=>{if(!e.target.closest('#v-libreta'))return;const g=(a)=>e.target.closest('['+a+']');let x;
+if(x=g('data-lc')){S.libCat=x.dataset.lc;LS.set('of_libCat',S.libCat);S.libQ='';S.confirm=null;rLib(true);return}
+if(g('data-ladd')){libNew();return}if(g('data-lx')){S.libEd=null;rLib(true);return}if(g('data-lsave')){libSave();return}
+if(x=g('data-lfx')){const e2=S.libEd;if(!e2)return;const[k,v]=x.dataset.lfx.split(':');if(k==='o'){e2.fotos=e2.fotos.filter(f=>f.id!==v);e2.borrar.push(v)}else e2.nuevas.splice(+v,1);rLF();return}
+if(x=g('data-lo')){const id=x.dataset.lo;if(S.libOpen.has(id))S.libOpen.delete(id);else S.libOpen.add(id);const l=$('#libList');if(l)l.innerHTML=libListHtml();return}
+if(x=g('data-led')){libEdit(x.dataset.led);return}
+if(!isAdmin())return;
+if(x=g('data-ldel')){libDel(x.dataset.ldel);return}
+if(g('data-lcadd')){S.libCatEd={id:null,n:''};rLib(true);setTimeout(()=>{const i=$('#lcN');if(i)i.focus()},0);return}
+if(g('data-lcren')){S.libCatEd={id:S.libCat,n:libCatN(S.libCat)};rLib(true);setTimeout(()=>{const i=$('#lcN');if(i)i.focus()},0);return}
+if(g('data-lcx')){S.libCatEd=null;rLib(true);return}if(g('data-lcs')){libCatSave();return}
+if(g('data-lcdel')){twoTap('lcdel',()=>{const cats=libCats().filter(c=>c.id!==S.libCat);if(!cats.length){toast('Tiene que quedar al menos un apartado');return}S.libC={...(S.libC||{}),cats};S.db.doc('config/libreta').set({cats},{merge:true}).then(()=>toast('Apartado borrado')).catch(fail);S.libCat=cats[0].id;LS.set('of_libCat',S.libCat)});return}});
 /* ===== Cocina: limpieza, pulgas, pintxos y notas ===== */
 const DIAS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
 const SEM=['lunes','martes','miercoles','jueves','viernes','sabado','domingo'];
@@ -873,21 +925,26 @@ function weekDates(){const t=new Date();t.setHours(12,0,0,0);const dow=(t.getDay
 const tkey=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'t';
 function limpTasks(k){const l=S.coc&&S.coc.limpieza;return String((l&&l[k])||'').split('\n').map(x=>x.trim()).filter(Boolean)}
 let limpUnsub=null;
-function selDay(){const k=S.limpK||todayK();return weekDates().find(x=>x.k===k)}
-function subLimp(){if(!S.db)return;const iso=selDay().iso;if(S.limpSub===iso)return;S.limpSub=iso;if(limpUnsub)limpUnsub();S.limp=null;S.got.l=false;limpUnsub=S.db.doc('config/limp-'+iso).onSnapshot(s=>{if(S.limpSub!==iso)return;S.limp=s.exists?s.data():{};S.got.l=true;render()},()=>{S.got.l=true;render()})}
+const MESN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function limpSemTasks(){const c=S.coc||{};if(typeof c.limpSem==='string')return c.limpSem.split('\n').map(x=>x.trim()).filter(Boolean);const seen=new Set(),out=[];for(const k of SEM)for(const x of limpTasks(k)){const kk=tkey(x);if(!seen.has(kk)){seen.add(kk);out.push(x)}}return out}
+function semIni(off){const t=new Date();t.setHours(12,0,0,0);const dow=(t.getDay()+6)%7;const m=new Date(t);m.setDate(t.getDate()-dow+7*(off||0));return m}
+function semFin(mon){const ds=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});const ab=ds.filter(d=>abre(d));return ab.length?ab[ab.length-1]:ds[6]}
+function subLimp(){if(!S.db)return;const iso=isoD(semIni(0));if(S.limpSub===iso)return;S.limpSub=iso;if(limpUnsub)limpUnsub();S.limp=null;S.got.l=false;limpUnsub=S.db.doc('config/limpsem-'+iso).onSnapshot(s=>{if(S.limpSub!==iso)return;S.limp=s.exists?s.data():{};S.got.l=true;render()},()=>{S.got.l=true;render()});const pv=isoD(semIni(-1));S.limpPrev=null;S.db.doc('config/limpsem-'+pv).get().then(s=>{S.limpPrev=s.exists?s.data():null;render()}).catch(()=>{})}
 function fmtBlk(t,tk){const ls=String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);if(!ls.length)return'<p class="soft">Vacío.</p>';let h='',open=false;for(const l of ls){if(l.startsWith('#')){if(open){h+='</ul>';open=false}const n=l.replace(/^#+\s*/,'');const hoy=norm(n)===tk;h+=`<h4 class="cosub${hoy?' hoy':''}">${esc(n)}${hoy?'<span class="pill">Hoy</span>':''}</h4>`}else{if(!open){h+='<ul class="cul">';open=true}h+=`<li>${esc(l.replace(/^[-•]\s*/,''))}</li>`}}if(open)h+='</ul>';return h}
 function rCoc(force){if(S.coEdit&&!force)return;const b=$('#coBody');if(!S.got.co){b.innerHTML=wait();return}
 const dT=$('#ceT'),dX=$('#ceX');if(dT&&dX&&S.coEdit)S.coDraft={id:S.coEdit,titulo:dT.value,texto:dX.value};
-subLimp();const adm=isAdmin();const tk=todayK();const wk=weekDates();const sd=selDay();const sel=sd.k;const c=S.coc||{};
+subLimp();const adm=isAdmin();const tk=todayK();const c=S.coc||{};
 let bl=Array.isArray(c.bloques)?[...c.bloques]:[];if(S.coNew)bl.push(S.coNew);
-let h='<div class="card"><div class="cohd"><h3 class="ct">Limpieza</h3>'+(adm&&!S.coEdit?'<button class="btn sm ghost" type="button" data-le="1">Editar tareas</button>':'')+'</div>';
-if(S.coEdit==='limp'){h+='<div class="coed">'+SEM.map(k=>`<label class="lbl" for="le-${k}" style="margin-top:8px">${DIASN[k]}</label><textarea id="le-${k}" rows="3" placeholder="Una tarea por línea">${esc((c.limpieza&&c.limpieza[k])||'')}</textarea>`).join('')+'<div class="crow"><button class="btn" type="button" data-cx="1">Cancelar</button><button class="btn p" type="button" data-ls="1" style="margin-left:auto">Guardar</button></div></div>'}
-else{h+='<div class="chips cod" role="group" aria-label="Día de la semana">'+wk.map(x=>`<button class="chip" type="button" data-ld="${x.k}" aria-pressed="${x.k===sel}">${DIASN[x.k].slice(0,3)}${x.k===tk?' · hoy':''}</button>`).join('')+'</div>';
-const ts=limpTasks(sel);const hechos=(S.limp&&S.limp.hechos)||{};
-h+=`<p class="meta">${DIASN[sel]} ${sd.d.getDate()}/${sd.d.getMonth()+1}${sel===tk?' (hoy)':''}${ts.length?' · toca cada tarea cuando esté hecha':''}</p>`;
-if(!ts.length)h+='<p class="soft">Este día no tiene tareas de limpieza.</p>';
+let h='<div class="card"><div class="cohd"><h3 class="ct">Limpieza de la semana</h3>'+(adm&&!S.coEdit?'<button class="btn sm ghost" type="button" data-le="1">Editar tareas</button>':'')+'</div>';
+if(S.coEdit==='limp'){h+=`<div class="coed"><label class="lbl" for="le-sem">Tareas de la semana</label><textarea id="le-sem" rows="12" placeholder="Una tarea por línea">${esc(limpSemTasks().join('\n'))}</textarea><p class="meta">Una tarea por línea. Cada lunes empiezan todas sin hacer, y se pueden hacer cualquier día de la semana.</p><div class="crow"><button class="btn" type="button" data-cx="1">Cancelar</button><button class="btn p" type="button" data-ls="1" style="margin-left:auto">Guardar</button></div></div>`}
+else{const mon=semIni(0),sun=new Date(mon);sun.setDate(mon.getDate()+6);const fin=semFin(mon);const ts=limpSemTasks();const hechos=(S.limp&&S.limp.hechos)||{};const ult=isoD(fin)===isoD(new Date());
+h+=`<p class="meta">Semana del ${mon.getDate()}${mon.getMonth()!==sun.getMonth()?' de '+MESN[mon.getMonth()]:''} al ${sun.getDate()} de ${MESN[sun.getMonth()]}. Tenéis hasta el <b>${DIASN[DIAS[fin.getDay()]].toLowerCase()} ${fin.getDate()}</b> para hacerlas todas. Cada tarea se hace una vez a la semana: cuando esté hecha, tocadla.</p>`;
+if(!ts.length)h+='<p class="soft">No hay tareas de limpieza.</p>';
 else if(!S.got.l)h+=wait();
-else{const done=ts.filter(t=>hechos[tkey(t)]).length;h+='<ul class="lt">'+ts.map(t=>{const k=tkey(t);const x=hechos[k];const q=S.confirm==='lt'+k;return`<li><button type="button" class="ltb${x?' on':''}" data-lt="${esc(t)}" aria-pressed="${!!x}"><span class="lk" aria-hidden="true"></span><span class="ln">${esc(t)}</span>${q?'<span class="lw q">¿Desmarcar? Toca otra vez</span>':x?`<span class="lw">Hecho por ${esc(x.por||'')} · ${hm(x.ts)}</span>`:''}</button></li>`}).join('')+'</ul>'+`<p class="meta" style="margin-top:8px">${done} de ${ts.length} hechas</p>`}}
+else{const done=ts.filter(t=>hechos[tkey(t)]).length,pend=ts.length-done;h+=`<div class="lbar" role="progressbar" aria-valuemin="0" aria-valuemax="${ts.length}" aria-valuenow="${done}" aria-label="Tareas hechas"><span style="width:${Math.round(done/ts.length*100)}%"></span></div><p class="meta" style="margin:0"><b>${done} de ${ts.length} hechas</b>${pend?` · faltan ${pend}`:''}</p>`;
+if(!pend)h+='<p class="lok">✓ Limpieza de la semana completa. Hasta el lunes no hay que repetir nada.</p>';else if(ult)h+=`<p class="lko">Hoy es el último día de la semana: faltan ${pend} ${pend===1?'tarea':'tareas'}.</p>`;
+h+='<ul class="lt">'+ts.map(t=>{const k=tkey(t);const x=hechos[k];const q=S.confirm==='lt'+k;return`<li><button type="button" class="ltb${x?' on':''}" data-lt="${esc(t)}" aria-pressed="${!!x}"><span class="lk" aria-hidden="true"></span><span class="ln">${esc(t)}</span>${q?'<span class="lw q">¿Desmarcar? Toca otra vez</span>':x?`<span class="lw">Hecho por ${esc(x.por||'')} · ${esc(fdt(x.ts))}</span>`:''}</button></li>`}).join('')+'</ul>';
+if(S.limpPrev&&S.limpPrev.hechos){const ph=S.limpPrev.hechos;const falt=ts.filter(t=>!ph[tkey(t)]);h+=`<p class="meta" style="margin-top:10px">La semana pasada: ${ts.length-falt.length} de ${ts.length} hechas${falt.length?'. Quedaron sin hacer: '+esc(falt.join(', ')):''}.</p>`}}}
 h+='</div>';
 for(const x of bl){if(S.coEdit===x.id){const d=S.coDraft&&S.coDraft.id===x.id?S.coDraft:x;h+=`<div class="card coed"><label class="lbl" for="ceT">Título</label><input id="ceT" type="text" value="${esc(d.titulo)}" placeholder="Por ejemplo: Pulgas"><label class="lbl" for="ceX" style="margin-top:10px">Contenido</label><textarea id="ceX" rows="11">${esc(d.texto)}</textarea><p class="meta">Una cosa por línea. Para poner un día o un apartado, empieza la línea con #. Ejemplo: # Jueves</p><div class="crow">${S.coNew&&S.coNew.id===x.id?'':`<button class="btn ghost" type="button" data-cd="${esc(x.id)}">${S.confirm==='cd'+x.id?'¿Seguro? Toca otra vez':'Borrar'}</button>`}<button class="btn" type="button" data-cx="1" style="margin-left:auto">Cancelar</button><button class="btn p" type="button" data-cs="${esc(x.id)}">Guardar</button></div></div>`;continue}
 h+=`<div class="card"><div class="cohd"><h3 class="ct">${esc(x.titulo)}</h3>${adm&&!S.coEdit?`<button class="btn sm ghost" type="button" data-ce="${esc(x.id)}">Editar</button>`:''}</div>${fmtBlk(x.texto,tk)}</div>`}
@@ -896,8 +953,8 @@ b.innerHTML='<div class="cog">'+h+'</div>'}
 function coEnd(){S.coEdit=null;S.coNew=null;S.coDraft=null;S.confirm=null;rCoc(true)}
 function coSaveBlk(id){if(!S.db)return;const c=S.coc||{};const bl=Array.isArray(c.bloques)?[...c.bloques]:[];const titulo=($('#ceT').value.trim()||'Sin título').slice(0,60);const texto=$('#ceX').value.replace(/\r/g,'').trim().slice(0,4000);const i=bl.findIndex(x=>x.id===id);if(i<0)bl.push({id,titulo,texto});else bl[i]={...bl[i],titulo,texto};S.db.doc('config/cocina').set({bloques:bl,ts:Date.now(),por:S.quien||''},{merge:true}).then(()=>toast('Guardado')).catch(fail);coEnd()}
 function coDelBlk(id){if(!S.db)return;const c=S.coc||{};const bl=(Array.isArray(c.bloques)?c.bloques:[]).filter(x=>x.id!==id);S.db.doc('config/cocina').set({bloques:bl,ts:Date.now(),por:S.quien||''},{merge:true}).then(()=>toast('Apartado borrado')).catch(fail);coEnd()}
-function coSaveLimp(){if(!S.db)return;const l={};for(const k of SEM)l[k]=($('#le-'+k).value||'').replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(Boolean).join('\n');S.db.doc('config/cocina').set({limpieza:l,ts:Date.now(),por:S.quien||''},{merge:true}).then(()=>toast('Tareas guardadas')).catch(fail);coEnd()}
-function limpTap(t){if(needWho())return;const iso=selDay().iso;if(iso!==S.limpSub)return;const k=tkey(t);const x=S.limp&&S.limp.hechos&&S.limp.hechos[k];const ref=S.db.doc('config/limp-'+iso);if(x){twoTap('lt'+k,()=>ref.set({hechos:{[k]:firebase.firestore.FieldValue.delete()}},{merge:true}).catch(fail));return}ref.set({fecha:iso,hechos:{[k]:{t,por:S.quien,ts:Date.now()}}},{merge:true}).catch(fail)}
+function coSaveLimp(){if(!S.db)return;const t=($('#le-sem').value||'').replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(Boolean).join('\n');S.db.doc('config/cocina').set({limpSem:t,ts:Date.now(),por:S.quien||''},{merge:true}).then(()=>toast('Tareas guardadas')).catch(fail);coEnd()}
+function limpTap(t){if(needWho())return;const iso=isoD(semIni(0));if(iso!==S.limpSub){subLimp();return}const k=tkey(t);const x=S.limp&&S.limp.hechos&&S.limp.hechos[k];const ref=S.db.doc('config/limpsem-'+iso);if(x){twoTap('lt'+k,()=>ref.set({hechos:{[k]:firebase.firestore.FieldValue.delete()}},{merge:true}).catch(fail));return}ref.set({semana:iso,hechos:{[k]:{t,por:S.quien,ts:Date.now()}}},{merge:true}).catch(fail)}
 document.addEventListener('click',e=>{if(!e.target.closest('#v-cocina'))return;
 const ld=e.target.closest('[data-ld]');if(ld){S.limpK=ld.dataset.ld;S.confirm=null;rCoc(true);return}
 const lt=e.target.closest('[data-lt]');if(lt){limpTap(lt.dataset.lt);return}
@@ -1056,6 +1113,8 @@ sub(db.collection('avisos').orderBy('ts','desc').limit(200),()=>db.collection('a
 sub(db.collection('movimientos').orderBy('ts','desc').limit(200),()=>db.collection('movimientos'),s=>{S.movs=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,200);S.got.m=true;render()});
 sub(db.collection('notas').orderBy('ts','desc').limit(100),()=>db.collection('notas'),s=>{S.notas=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.n=true;render()});
 sub(db.collection('catalogo'),null,s=>{S.cat=docs(s);S.got.c=true;render()});
+sub(db.collection('config').where('tipo','==','lib'),null,s=>{S.lib=docs(s).filter(x=>x.tipo==='lib');S.got.lib=true;render()});
+try{db.doc('config/libreta').onSnapshot(s=>{S.libC=s.exists?s.data():null;S.got.libc=true;render()},()=>{S.got.libc=true;render()})}catch(e){}
 sub(db.collection('proveedores'),null,s=>{S.provs=docs(s);S.got.v=true;render()});
 sub(db.collection('envios').orderBy('ts','desc').limit(100),()=>db.collection('envios'),s=>{S.envios=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.e=true;render()});
 try{db.doc('config/admin').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pinH=(x&&x.pin)||null;if(S.pinH||!(s.metadata&&s.metadata.fromCache))S.pinLoaded=true;render()},()=>{})}catch(e){}
