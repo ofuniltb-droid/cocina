@@ -238,6 +238,7 @@ details.done summary{font-weight:700;cursor:pointer;min-height:44px;display:flex
 .pg2{display:grid;gap:20px}
 @media(min-width:960px){.pg2{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start}#paraPedir{position:sticky;top:84px}}
 .sup{padding:12px 0;border-bottom:1.5px solid var(--rule)}
+.cfin{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 6px;padding:10px 12px;background:var(--panel);border:2px solid var(--pur);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}.cfin span{font-weight:700;line-height:1.2}.cfin span b{color:var(--red);font-size:20px}.cfin small{display:block;font-size:13px;color:var(--soft);font-weight:700}.cfin .btn{flex:none}
 .suph{display:flex;align-items:baseline;gap:8px;justify-content:space-between;flex-wrap:wrap}
 .suph b{font:700 22px/1.1 Kalam,cursive}
 .sul{list-style:none;margin:6px 0 10px;padding:0}
@@ -449,7 +450,7 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
       </div>
       <div class="card">
         <h3 class="ct">Recordatorio del pan</h3>
-        <p class="meta">Le llega a Marta al móvil la noche antes de cada día que abrís, según el Calendario. En vacaciones y cierres no salta.</p>
+        <p class="meta">Le llega a Marta al móvil la noche antes de cada día que abrís, según el Calendario. En vacaciones y cierres no salta. Si Marta tiene puesta su clave de WhatsApp automático (en "Avisos importantes por WhatsApp"), también le llega por WhatsApp.</p>
         <label class="chk"><input type="checkbox" id="rpOn"> Activado</label>
         <div class="add" style="align-items:center"><label class="lbl" for="rpHora" style="margin:0;min-width:150px">Hora</label><input type="time" id="rpHora" style="max-width:140px"></div>
         <label class="lbl" for="rpTxt">Mensaje</label>
@@ -461,8 +462,11 @@ select,input[type=tel],input[type=password]{font:16px/1.4 'Atkinson Hyperlegible
       <div class="card">
         <h3 class="ct">Avisos importantes por WhatsApp</h3>
         <p class="meta">A quién le llega el botón rojo "Aviso importante".</p>
-        <div id="jwList" style="display:grid;gap:8px;margin:8px 0"></div>
-        <div class="add"><button class="btn" id="jwSave" type="button">Guardar teléfonos</button></div>
+        <p class="meta" style="margin-top:8px"><b>WhatsApp automático:</b> con una clave gratuita de CallMeBot, el aviso os llega solo por WhatsApp, sin que nadie tenga que darle a Enviar. Cada uno, desde su móvil:</p>
+        <ol class="how" style="margin:6px 0"><li>Guarda en tus contactos el número <b>+34 623 78 64 49</b> (CallMeBot).</li><li>Mándale por WhatsApp este mensaje, tal cual: <b>I allow callmebot to send me messages</b></li><li>Te contesta con tu clave (APIKEY). Escríbela aquí abajo, en tu fila, y toca <b>Guardar</b>.</li><li>Toca <b>Probar</b>: te tiene que llegar un WhatsApp en 1 o 2 minutos.</li></ol>
+        <p class="meta">El WhatsApp llega desde el número de CallMeBot. Es un servicio gratuito para uso personal; si algún día falla, al cocinero le siguen saliendo los botones para mandarlo a mano.</p>
+        <div id="jwList" style="display:grid;gap:12px;margin:8px 0"></div>
+        <div class="add"><button class="btn" id="jwSave" type="button">Guardar</button></div>
       </div>
       <div class="card">
         <h3 class="ct">Avisos al móvil de los jefes</h3>
@@ -586,7 +590,8 @@ nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:0;le
       <div class="crow"><button class="btn ghost" id="impX" type="button">Cancelar</button><button class="btn imp1" id="impNext" type="button" style="margin-left:auto">Siguiente</button></div>
     </div>
     <div id="impS2" hidden>
-      <p class="meta">Toca cada botón: se abre WhatsApp con el mensaje escrito. Dale a <b>Enviar</b> allí y vuelve aquí para el siguiente.</p>
+      <p class="lok" id="impAuto" hidden></p>
+      <p class="meta" id="impHow">Toca cada botón: se abre WhatsApp con el mensaje escrito. Dale a <b>Enviar</b> allí y vuelve aquí para el siguiente.</p>
       <div class="impm" id="impMsg"></div>
       <div class="impw" id="impWa"></div>
       <div class="crow"><button class="btn p" id="impOk" type="button" style="margin-left:auto">Hecho</button></div>
@@ -641,7 +646,7 @@ const LUG={nevera:'Fresco',congelador:'Congelador'};
 const TIPOS={compra:'Compra',tarea:'Tarea',averia:'Avería',incidencia:'Incidencia',importante:'Aviso importante'};
 const VIEWS=['stock','cocina','libreta','voz','avisos','pedido','novedades','ajustes'];
 const S={db:null,prods:[],avisos:[],movs:[],notas:[],pers:[],cfgV:false,got:{},msg:'',quien:LS.get('of_quien',''),seen:LS.get('of_seen',0),tipo:'compra',filtro:'todo',edit:null,confirm:null,doneOpen:false,prev:null,dict:null,noDict:false,listen:false,dstate:'idle',target:'av',lang:LS.get('of_lang','es'),sample:null,vzBusy:false,vzRes:null,cat:[],provs:[],envios:[],pview:LS.get('of_pview','genero'),pq:'',waProv:null,openDet:new Set(),nf:[],fBusy:false,ptab:LS.get('of_ptab','super'),pprov:LS.get('of_pprov',{})||{},lib:[],libC:null,libCat:LS.get('of_libCat',''),libQ:'',libEd:null,libOpen:new Set(),lBusy:false};
-const GEN=['Quesos','Carnes y embutidos','Panes','Frutas y verduras','Hierbas y especias','Lácteos y huevos','Salsas','Conservas y snacks','Aceites y básicos','Congelados y precocinados','Bebidas','Aguas y refrescos','Cervezas y sidra','Vinos','Licores y destilados','Material de barra','Limpieza','Papel y consumibles','Packaging'];
+const GEN=['Quesos','Carnes y embutidos','Panes','Frutas y verduras','Hierbas y especias','Lácteos y huevos','Salsas','Conservas y snacks','Aceites y básicos','Congelados y precocinados','Bebidas','Barriles','Cerveza y sidra en botella','Cervezas y sidra','Refrescos en lata','Refrescos en botella','Aguas y refrescos','Aguas','Vinos','Licores y destilados','Material de barra','Limpieza','Papel y consumibles','Packaging'];
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const provOf=id=>S.provs.find(p=>p.id===id);
 const provName=id=>(provOf(id)||{}).nombre||'Sin proveedor';
@@ -702,11 +707,11 @@ const jwList=()=>(S.jw||[]).filter(j=>j&&j.n&&waPhone(j.t));
 function impMsg(a){return`⚠️ *AVISO IMPORTANTE · O FUNIL COCINA*\n\n${a.texto}\n\n— ${a.por||'Cocina'} · ${dayName(a.ts).replace(/^./,m=>m.toLowerCase())} a las ${hm(a.ts)}`}
 function impOpen(){S.imp=null;$('#impTxt').value='';$('#impS1').hidden=false;$('#impS2').hidden=true;$('#impOv').hidden=false;setTimeout(()=>$('#impTxt').focus(),50)}
 function impStep2(id){S.imp=id;$('#impS1').hidden=true;$('#impS2').hidden=false;$('#impOv').hidden=false;impR2()}
-function impR2(){const a=S.avisos.find(x=>x.id===S.imp)||S.impDraft;if(!a)return;$('#impMsg').textContent=impMsg(a);const L=jwList();
+function impR2(){const a=S.avisos.find(x=>x.id===S.imp)||S.impDraft;if(!a)return;$('#impMsg').textContent=impMsg(a);const L=jwList();const au=(S.cmbOk||[]).filter(n=>L.some(j=>j.n===n));$('#impAuto').hidden=!au.length;$('#impAuto').textContent=au.length?'Ya le llega solo por WhatsApp a '+au.join(' y ')+' en 1 o 2 minutos.':'';$('#impHow').innerHTML=au.length?'Si es muy urgente, mándalo también tú desde aquí:':'Toca cada botón: se abre WhatsApp con el mensaje escrito. Dale a <b>Enviar</b> allí y vuelve aquí para el siguiente.';
 $('#impWa').innerHTML=L.length?L.map(j=>{const ok=a.wa&&a.wa[j.n];return`<a class="btn ${ok?'sent':'imp1'}" data-impwa="${esc(j.n)}" href="https://wa.me/${waPhone(j.t)}?text=${encodeURIComponent(impMsg(a))}" target="_blank" rel="noopener">${ok?'✓ Enviado a '+esc(j.n)+' · abrir otra vez':'WhatsApp a '+esc(j.n)}</a>`}).join(''):'<p class="note">Faltan los teléfonos de los jefes. Se ponen en Ajustes.</p>'}
 function impSave(){if(needWho())return;const t=$('#impTxt').value.trim();if(!t){$('#impTxt').focus();toast('Escribe qué pasa');return}const id=uid(),now=Date.now();const a={id,tipo:'importante',texto:t.slice(0,600),urgente:true,por:S.quien,ts:now,estado:'abierto',wa:{}};S.impDraft=a;
-S.db.doc('avisos/'+id).set(a).catch(fail);notify('⚠️ Aviso importante · O Funil',`${t.slice(0,300)}\n— ${S.quien}`,{priority:5,tags:['rotating_light'],v:'avisos'});impStep2(id)}
-function impRow(j,i){return`<div class="add"><input type="text" data-jwn="${i}" value="${esc(j.n||'')}" placeholder="Nombre" aria-label="Nombre" style="max-width:130px"><input type="tel" data-jwt="${i}" value="${esc(j.t||'')}" placeholder="Teléfono" aria-label="Teléfono de ${esc(j.n||'')}"></div>`}
+S.db.doc('avisos/'+id).set(a).catch(fail);notify('⚠️ Aviso importante · O Funil',`${t.slice(0,300)}\n— ${S.quien}`,{priority:5,tags:['rotating_light'],v:'avisos'});(S.cmbOk||[]).forEach(n=>colaWa(n,impMsg(a)));impStep2(id)}
+function impRow(j,i){const ok=!!j.n&&(S.cmbOk||[]).includes(j.n);const r=j.n&&S.cmbRes&&S.cmbRes[j.n];const rs=ok&&r&&r.ts?`<p class="meta" style="margin:2px 0 0;color:${r.ok?'var(--ok)':'var(--red)'};font-weight:700">${r.ok?'✓ Último WhatsApp enviado: '+fdt(r.ts):'✗ No se pudo enviar ('+fdt(r.ts)+'): '+esc(String(r.txt||'').slice(0,140))}</p>`:'';return`<div><div class="add"><input type="text" data-jwn="${i}" value="${esc(j.n||'')}" placeholder="Nombre" aria-label="Nombre" style="max-width:130px"><input type="tel" data-jwt="${i}" value="${esc(j.t||'')}" placeholder="Teléfono" aria-label="Teléfono de ${esc(j.n||'')}"></div><div class="add" style="margin-top:6px"><input type="text" data-jwk="${i}" placeholder="${ok?'Clave puesta ✓':'Clave de CallMeBot'}" autocomplete="off" spellcheck="false" aria-label="Clave de WhatsApp automático de ${esc(j.n||'')}">${ok?`<button type="button" class="btn sm" data-jwp="${esc(j.n)}">Probar</button><button type="button" class="btn sm ghost" data-jwq="${esc(j.n)}">${S.confirm==='jwq:'+j.n?'¿Seguro?':'Quitar'}</button>`:''}</div>${rs}</div>`}
 const fdt=t=>{if(!t)return'';const d=new Date(t);return d.toLocaleDateString('es-ES',{weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit'})+' '+hm(t)};
 const lastRev=a=>{const r=Array.isArray(a.revs)?a.revs:[];const h=a.hechoTs||0;const x=r.filter(v=>(v.ts||0)>=h);return x.length?x[x.length-1]:null};
 const thumbs=L=>Array.isArray(L)&&L.length?`<div class="fotos">${L.map(f=>`<button type="button" class="fth" data-foto="${esc(f.id)}" aria-label="Ver foto"><img src="${esc(f.mini||'')}" alt=""></button>`).join('')}</div>`:'';
@@ -758,6 +763,7 @@ function enTurno(t,ar){const d=new Date(t);return abre(d)&&t>=aHora(d,ar).getTim
 function proxTurno(t,ar){if(enTurno(t,ar))return t;const d=new Date(t);d.setHours(12,0,0,0);for(let i=0;i<30;i++){const x=new Date(d);x.setDate(d.getDate()+i);if(abre(x)){const a=aHora(x,ar).getTime();if(a>t)return a}}return null}
 function eqCuando(t,ar){const p=proxTurno(Math.max(t,Date.now()),ar);if(p==null)return'cuando abráis';if(p<=Date.now()+60000)return'ahora';const d=new Date(p);const n=new Date();const k=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);return(k===0?'hoy':k===1?'mañana':'el '+DIASN[DIAS[d.getDay()]].toLowerCase()+' '+d.getDate())+' a las '+horaA(d,ar)}
 function rEqT(){if(!S.eqTouched){const v=LS.get('of_avEq','');$('#avEq').checked=v?v==='1':isAdmin()}const ar=S.avArea||'cocina';document.querySelectorAll('#avArea [data-ar]').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.ar===ar)));const L=$('#avEqL');if(L)L.textContent=ar==='sala'?'Avisar al de sala en su móvil':ar==='ambos'?'Avisar a cocina y a sala en su móvil':'Avisar a cocina en su móvil';const e=$('#avEqT');if(!e)return;const p=[];if(ar!=='sala')p.push(S.ntfyEq?(ar==='ambos'?'Cocina: ':'Les llega ')+eqCuando(Date.now(),'cocina'):'Faltan los móviles de cocina: se configuran en Ajustes');if(ar!=='cocina')p.push(S.ntfySala?(ar==='ambos'?'Sala: ':'Le llega ')+eqCuando(Date.now(),'sala'):'Falta el móvil de sala: se configura en Ajustes');e.textContent=p.join(' · ')+' (al entrar a trabajar).'}
+function colaWa(n,msg){if(!S.db||!n)return Promise.resolve(false);return S.db.doc('config/cola').set({msgs:{[uid()]:{ts:Date.now(),wa:n,message:String(msg).slice(0,1500)}}},{merge:true}).then(()=>true,()=>false)}
 function ntfyCola(o){if(!S.db||!o.topic)return Promise.resolve(false);const m={ts:Date.now()};for(const k of ['topic','title','message','tags','priority','click'])if(o[k]!=null)m[k]=o[k];return S.db.doc('config/cola').set({msgs:{[uid()]:m}},{merge:true}).then(()=>true,()=>false)}
 const esJefe=()=>!!S.quien&&(S.jw||[]).some(j=>norm(j.n)===norm(S.quien));
 const eqMio=(a,sl)=>a.eq&&a.estado!=='hecho'&&(sl?((a.area==='sala'||a.area==='ambos')&&!a.vistoPorS):(a.area!=='sala'&&!a.vistoPor));
@@ -791,10 +797,13 @@ function rCat(){document.querySelectorAll('[data-pv]').forEach(c=>c.setAttribute
 if(S.pview==='proveedor'&&!norm(S.pq)&&S.cat.length){b.innerHTML=provTabs();const x=b.querySelector('.pch[aria-pressed=true]');if(x&&S.pScroll){S.pScroll=false;x.scrollIntoView({block:'nearest',inline:'center'})}return}
 const g=catGroups();if(!g.length){b.innerHTML=`<p class="soft">${S.cat.length?'Nada coincide con la búsqueda.':'La lista de pedidos está vacía. Añade productos en Ajustes.'}</p>`;return}
 b.innerHTML=catHtml(g,S.pview==='proveedor',true)}
-function catHtml(g,pv,tipos){let h='',lastT='';for(const[k,v]of g){const n=v.filter(c=>c.pedir).length;if(pv&&tipos){const t=tipoP(provOf(v[0].prov));if(t!==lastT){h+=`<h3 class="ctp">${esc(TIPOP[t])}</h3>`;lastT=t}}h+=`<h4 class="cg"><span>${esc(k)}</span>${n?`<span class="cnt2">${n} para pedir</span>`:''}</h4>`;let lastG=null;
+function catHtml(g,pv,tipos){let h='',lastT='',tot=0;for(const[k,v]of g){const n=v.filter(c=>c.pedir).length;tot+=n;if(pv&&tipos){const t=tipoP(provOf(v[0].prov));if(t!==lastT){h+=`<h3 class="ctp">${esc(TIPOP[t])}</h3>`;lastT=t}}h+=`<div class="cgrp"><h4 class="cg"><span>${esc(k)}</span>${n?`<span class="cnt2">${n} para pedir</span>`:''}</h4>`;let lastG=null;
 for(const c of v){if(pv&&(c.genero||'')!==lastG){lastG=c.genero||'';if(lastG)h+=`<p class="cgs">${esc(lastG)}</p>`}const on=!!c.pedir,id=esc(c.id);const sub=(on?[pv?'':provName(c.prov),c.hay!=null?habTxt(c):'',c.nota||'',c.porP||'']:[pv?'':provName(c.prov),pdHas(c)?pdTxt(c):reglaTxt(c)||(gastoD(c)&&!dirU(objN(c))?'fresco · se gastan '+fmt(gastoD(c))+' al día':''),c.nota||'']).filter(Boolean).join(' · ');
-h+=`<div class="ci${on?' on':''}"><button type="button" class="cib" data-a="falta" data-c="${id}" aria-pressed="${on}"><span class="box" aria-hidden="true"></span><span class="cin">${esc(c.nombre)}</span><span class="cis">${esc(sub)}</span></button>${oBox(c)}${!on&&S.cntId===c.id?cntPanel(c):''}</div>`}}
+h+=`<div class="ci${on?' on':''}"><button type="button" class="cib" data-a="falta" data-c="${id}" aria-pressed="${on}"><span class="box" aria-hidden="true"></span><span class="cin">${esc(c.nombre)}</span><span class="cis">${esc(sub)}</span></button>${oBox(c)}${!on&&S.cntId===c.id?cntPanel(c):''}</div>`}
+if(pv&&n&&provOf(v[0].prov))h+=finBar(v[0].prov,n);h+='</div>'}
+if(!pv&&tot)h+=`<div class="cfin"><span><b>${tot}</b> para pedir</span><button type="button" class="btn p" data-a="gopara">Ver y enviar</button></div>`;
 return h}
+const finBar=(pid,n)=>`<div class="cfin"><span><b>${n}</b> para pedir${esSuper(pid)?'<small>al grupo Pedidos</small>':''}</span><button type="button" class="btn p" data-a="wa" data-pr="${esc(pid)}">Enviar pedido</button></div>`;
 const PT={super:'Súper',comida:'Comida',bebida:'Bebida',otros:'Limpieza'};
 const pCorto=p=>String((p&&p.nombre)||'').split(/ \/ | \(|, /)[0];
 function provTabs(){const ps=provsSorted().filter(p=>S.cat.some(c=>c.prov===p.id));const tabs=Object.keys(TIPOP).filter(t=>ps.some(p=>tipoP(p)===t));const cnt=id=>S.cat.filter(c=>c.prov===id&&c.pedir).length;
@@ -1136,7 +1145,7 @@ try{db.doc('config/libreta').onSnapshot(s=>{S.libC=s.exists?s.data():null;S.got.
 sub(db.collection('proveedores'),null,s=>{S.provs=docs(s);S.got.v=true;render()});
 sub(db.collection('envios').orderBy('ts','desc').limit(100),()=>db.collection('envios'),s=>{S.envios=docs(s).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,100);S.got.e=true;render()});
 try{db.doc('config/admin').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pinH=(x&&x.pin)||null;if(S.pinH||!(s.metadata&&s.metadata.fromCache))S.pinLoaded=true;render()},()=>{})}catch(e){}
-try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];S.ntfyEq=(x&&x.ntfyEq)||'';S.horaE=(x&&x.horaEntrada)||'';S.horaEV=(x&&x.horaEntradaVerano)||'';S.ntfySala=(x&&x.ntfySala)||'';S.horaS=(x&&x.horaSala)||{};S.persSala=(x&&Array.isArray(x.personasSala))?x.personasSala:[];S.recPan=(x&&x.recPan)||{};S.recPanDia=(x&&x.recPanDia)||'';S.relayTs=(x&&x.relayTs)||0;if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
+try{db.doc('config/general').onSnapshot({includeMetadataChanges:true},s=>{const x=s.exists?s.data():null;S.pers=(x&&Array.isArray(x.personas))?x.personas:[];S.ntfy=(x&&x.ntfy)||'';S.jw=(x&&Array.isArray(x.jefesWa))?x.jefesWa:[];S.ntfyEq=(x&&x.ntfyEq)||'';S.horaE=(x&&x.horaEntrada)||'';S.horaEV=(x&&x.horaEntradaVerano)||'';S.ntfySala=(x&&x.ntfySala)||'';S.horaS=(x&&x.horaSala)||{};S.persSala=(x&&Array.isArray(x.personasSala))?x.personasSala:[];S.recPan=(x&&x.recPan)||{};S.recPanDia=(x&&x.recPanDia)||'';S.relayTs=(x&&x.relayTs)||0;S.cmbOk=(x&&Array.isArray(x.cmbOk))?x.cmbOk:[];S.cmbRes=(x&&x.cmbRes)||{};if(!(s.metadata&&s.metadata.fromCache))S.cfgV=true;render()},()=>{})}catch(e){}
 try{db.doc('config/cocina').onSnapshot(s=>{S.coc=s.exists?s.data():null;S.got.co=true;render()},()=>{S.got.co=true;render()})}catch(e){}
 try{db.doc('config/calendario').onSnapshot(s=>{S.cal=s.exists?s.data():null;render()},()=>{})}catch(e){}}
 
@@ -1149,7 +1158,7 @@ const w=e.target.closest('[data-w]');if(w){setWho(w.dataset.w);return}
 const lg=e.target.closest('[data-lg]');if(lg){S.lang=lg.dataset.lg;LS.set('of_lang',S.lang);drawLang();return}
 const pv=e.target.closest('[data-pv]');if(pv){S.pview=pv.dataset.pv;LS.set('of_pview',S.pview);rCat();return}
 const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-if(a==='seed'){importSeed();return}if(a==='falta'){toggleFalta(b.dataset.c);return}if(a==='qed'){const q=b.dataset.c;S.qEdit=q;rCat();setTimeout(()=>{const i=document.getElementById('q-'+q);if(i){i.focus();i.select()}},0);return}if(a==='cntm'||a==='cntp'){const c0=S.cat.find(x=>x.id===S.cntId);const o=c0&&!tzOf(c0)?objX(c0):null;S.cntV=Math.max(dirU(o)?1:0,(+S.cntV||0)+(a==='cntp'?1:-1));rCat();return}if(a==='cntx'){S.cntId=null;rCat();return}if(a==='cntok'){cntOk(b.dataset.c);return}if(a==='wa'){openWa(b.dataset.pr);return}if(a==='cpprov'){copyProv(b.dataset.pr);return}if(a==='pedido'){provDone(b.dataset.pr);return}
+if(a==='seed'){importSeed();return}if(a==='falta'){toggleFalta(b.dataset.c);return}if(a==='qed'){const q=b.dataset.c;S.qEdit=q;rCat();setTimeout(()=>{const i=document.getElementById('q-'+q);if(i){i.focus();i.select()}},0);return}if(a==='cntm'||a==='cntp'){const c0=S.cat.find(x=>x.id===S.cntId);const o=c0&&!tzOf(c0)?objX(c0):null;S.cntV=Math.max(dirU(o)?1:0,(+S.cntV||0)+(a==='cntp'?1:-1));rCat();return}if(a==='cntx'){S.cntId=null;rCat();return}if(a==='cntok'){cntOk(b.dataset.c);return}if(a==='gopara'){$('#paraPedir').scrollIntoView({behavior:'smooth',block:'start'});return}if(a==='wa'){openWa(b.dataset.pr);return}if(a==='cpprov'){copyProv(b.dataset.pr);return}if(a==='pedido'){provDone(b.dataset.pr);return}
 if(a==='cdel'){const cid=b.closest('.ce')?.dataset.c;if(cid)twoTap('cdel:'+cid,()=>S.db.doc('catalogo/'+cid).delete().catch(fail));return}
 if(a==='provdel'){const pid=b.closest('.pvr')?.dataset.pr;if(pid)twoTap('pdel:'+pid,()=>S.db.doc('proveedores/'+pid).delete().catch(fail));return}
 if(a==='vzsave'){saveVoz();return}if(a==='vzdrop'){S.vzRes=null;rVozRes();return}if(a==='vzretry'){S.vzRes=null;interpret();return}
@@ -1177,7 +1186,8 @@ const w=e.target.closest('[data-impwa]');if(w&&S.imp){const n=w.dataset.impwa;co
 $('#impX').addEventListener('click',()=>{$('#impOv').hidden=true});
 $('#impNext').addEventListener('click',impSave);
 $('#impOk').addEventListener('click',()=>{const a=S.avisos.find(x=>x.id===S.imp)||S.impDraft;const L=jwList();if(a&&L.length&&!L.every(j=>a.wa&&a.wa[j.n])&&S.confirm!=='impok'){S.confirm='impok';toast('Falta enviarlo a alguien. Toca otra vez Hecho para cerrar igual.');setTimeout(()=>{if(S.confirm==='impok')S.confirm=null},4000);return}S.confirm=null;$('#impOv').hidden=true;S.imp=null;S.impDraft=null;location.hash='avisos'});
-$('#jwSave').addEventListener('click',()=>{if(!isAdmin()||!S.db)return;const J=[...document.querySelectorAll('#jwList [data-jwn]')].map(x=>({n:x.value.trim(),t:($(`#jwList [data-jwt="${x.dataset.jwn}"]`).value||'').trim()})).filter(j=>j.n||j.t);S.db.doc('config/general').set({jefesWa:J},{merge:true}).then(()=>toast('Teléfonos guardados')).catch(fail)});
+$('#jwSave').addEventListener('click',()=>{if(!isAdmin()||!S.db)return;const rows=[...document.querySelectorAll('#jwList [data-jwn]')].map(x=>{const i=x.dataset.jwn;return{n:x.value.trim(),t:($(`#jwList [data-jwt="${i}"]`).value||'').trim(),k:($(`#jwList [data-jwk="${i}"]`)?.value||'').replace(/\s/g,'')}});const J=rows.filter(j=>j.n||j.t).map(j=>({n:j.n,t:j.t}));const K={};rows.forEach(j=>{if(j.n&&j.k)K[j.n]=j.k});const names=J.map(j=>j.n);const ok=[...new Set([...(S.cmbOk||[]).filter(n=>names.includes(n)),...Object.keys(K)])];const nk=Object.keys(K).length;const ps=[S.db.doc('config/general').set({jefesWa:J,cmbOk:ok},{merge:true})];if(nk)ps.push(S.db.doc('config/cmb').set(K,{merge:true}));Promise.all(ps).then(()=>{document.querySelectorAll('#jwList [data-jwk]').forEach(x=>x.value='');toast(nk?'Guardado. Ahora toca «Probar»':'Guardado')}).catch(fail)});
+document.addEventListener('click',e=>{const p=e.target.closest('[data-jwp]');if(p){if(!isAdmin())return;const n=p.dataset.jwp;colaWa(n,'✅ Prueba de O Funil Cocina: el WhatsApp automático funciona. Los avisos importantes te llegarán así.').then(ok=>toast(ok?'Prueba enviada: le llegará a '+n+' por WhatsApp en 1 o 2 minutos':'No se pudo guardar la prueba'));return}const q=e.target.closest('[data-jwq]');if(q){if(!isAdmin()||!S.db)return;const n=q.dataset.jwq;twoTap('jwq:'+n,()=>Promise.all([S.db.doc('config/cmb').set({[n]:firebase.firestore.FieldValue.delete()},{merge:true}),S.db.doc('config/general').set({cmbOk:(S.cmbOk||[]).filter(x=>x!==n)},{merge:true})]).then(()=>toast('Clave quitada')).catch(fail))}});
 $('#ntfyTest').addEventListener('click',()=>{if(!S.ntfy){toast('Falta el tema de avisos');return}notify('Prueba de O Funil Cocina','Si ves esto, los avisos de pedidos te llegarán a este móvil.');toast('Prueba preparada: te llegará en unos 5 minutos')});
 $('#waAll').addEventListener('click',()=>{const its=marked();if(its.length)logEnvio('todos','whatsapp-todo',its)});
 $('#waX').addEventListener('click',()=>{$('#waOv').hidden=true});
